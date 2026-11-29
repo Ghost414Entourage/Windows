@@ -8,6 +8,10 @@ find dhcp
 
 sc.exe qc Dhcp
 
+
+Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\Dhcp\Parameters" | Select-Object ServiceDll
+
+
 ----------------------------------------------------------------------------------------------------------------------------------------
 
 
