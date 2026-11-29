@@ -11,6 +11,8 @@ sc.exe qc Dhcp
 
 Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\Dhcp\Parameters" | Select-Object ServiceDll
 
+Get-AuthenticodeSignature "C:\Windows\System32\dhcpcore.dll" | Format-List Status, StatusMessage, SignerCertificate
+
 
 ----------------------------------------------------------------------------------------------------------------------------------------
 
