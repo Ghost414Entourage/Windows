@@ -1,0 +1,33 @@
+
+
+https://www.microsoft.com/en-us/download/details.aspx?id=17148
+
+
+-----------------------------------------------------------------------------------------------------
+
+
+cd "$env:USERPROFILE\Downloads"
+
+
+dir
+
+
+.\PortQryV2.exe
+
+
+cd C:\PortQryV2
+
+
+.\PortQry.exe -?
+
+
+.\PortQry.exe -n 127.0.0.1 -p TCP -e 445
+
+
+.\PortQry.exe -n 127.0.0.1 -p TCP -r 1:1024
+
+
+
+
+
+
