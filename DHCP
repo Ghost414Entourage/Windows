@@ -90,7 +90,68 @@ Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ResetServerAddresses
 
 ----------------------------------------------------------------------------------------------------------------------------------------
 
+
 Stop-Service -Name Dhcp -Force -Verbose
 
+
+Set-Service -Name Dhcp -StartupType Disabled
+
+
+Get-Service -Name Dhcp | Select-Object Name, Status, StartType
+
+
+Set-Service -Name Dhcp -StartupType Automatic
+
+
+Start-Service -Name Dhcp
+
+
+Get-Service -Name Dhcp -DependentServices
+
+
+Stop-Service -Name icssvc -Force
+Stop-Service -Name WlanSvc -Force
+Stop-Service -Name Wcmsvc -Force
+Stop-Service -Name iphlpsvc -Force
+Stop-Service -Name WinHttpAutoProxySvc -Force
+Stop-Service -Name Dhcp -Force
+
+
+sc.exe query Dhcp
+
+
+sc.exe config Dhcp start= disabled
+
+
+
+sc.exe config Dhcp start= auto
+Start-Service Dhcp
+Start-Service Wcmsvc
+Start-Service WlanSvc
+Start-Service iphlpsvc
+Start-Service WinHttpAutoProxySvc
+Start-Service icssvc
+
+
+
+sc.exe query Dhcp
+sc.exe query WlanSvc
+sc.exe query icssvc
+sc.exe query Wcmsvc
+sc.exe query NcaSvc
+sc.exe query iphlpsvc
+sc.exe query WinHttpAutoProxySvc
+
+
+Get-Service -Name Dhcp,WlanSvc,icssvc,Wcmsvc,NcaSvc,iphlpsvc,WinHttpAutoProxySvc | Format-Table Status,Name,StartType,DisplayName -AutoSize
+
+
+sc.exe enumdepend Dhcp
+sc.exe enumdepend WlanSvc
+sc.exe enumdepend icssvc
+sc.exe enumdepend Wcmsvc
+sc.exe enumdepend NcaSvc
+sc.exe enumdepend iphlpsvc
+sc.exe enumdepend WinHttpAutoProxySvc
 
 
