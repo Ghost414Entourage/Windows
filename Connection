@@ -23,6 +23,12 @@ https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdatesearch
 
 (Invoke-WebRequest 'https://learn.microsoft.com/en-us/windows/privacy/manage-windows-11-endpoints').Content -replace '(?is)<script.*?</script>|<style.*?</style>','' | ForEach-Object { [regex]::Matches($_,'(?i)(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+') | ForEach-Object Value | Where-Object { $_ -match '\.' -and $_ -notmatch '^(www\.)?microsoft\.com$' } | Sort-Object -Unique } | ForEach-Object { $domain = $_ -replace '^\*\.',''; Resolve-DnsName $domain -Type A -ErrorAction SilentlyContinue | Where-Object IPAddress | ForEach-Object { Test-NetConnection $_.IPAddress -Port 443 } }
 
+
+
+(Invoke-WebRequest -UseBasicParsing 'https://learn.microsoft.com/en-us/windows/privacy/manage-windows-11-endpoints').Content -replace '(?is)<script.*?</script>|<style.*?</style>','' | ForEach-Object { [regex]::Matches($_,'(?i)(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+') | ForEach-Object Value | Where-Object { $_ -match '\.' -and $_ -notmatch '^(www\.)?microsoft\.com$' } | Sort-Object -Unique } | ForEach-Object { $domain = $_ -replace '^\*\.',''; Resolve-DnsName $domain -Type A -ErrorAction SilentlyContinue | Where-Object IPAddress | ForEach-Object { Test-NetConnection $_.IPAddress -Port 443 } }
+
+
+
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
