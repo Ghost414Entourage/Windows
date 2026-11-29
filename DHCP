@@ -16,5 +16,67 @@ Get-AuthenticodeSignature "C:\Windows\System32\dhcpcore.dll" | Format-List Statu
 
 ----------------------------------------------------------------------------------------------------------------------------------------
 
+Get-Item C:\Windows\System32\query -ErrorAction SilentlyContinue
 
-  
+Remove-Item C:\Windows\System32\query
+
+----------------------------------------------------------------------------------------------------------------------------------------
+
+
+Get-Service -Name Dhcp -DependentServices
+
+
+sc.exe enumdepend Dhcp
+
+
+Stop-Service -Name Dhcp -Force -Verbose
+
+
+Set-Service -Name Dhcp -StartupType Disabled
+
+
+Get-Service -Name Dhcp | Select-Object Name, Status, StartType
+
+
+Set-Service -Name Dhcp -StartupType Automatic
+
+
+Start-Service -Name Dhcp
+
+
+Get-NetAdapter
+
+
+New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 192.168.1.100 -PrefixLength 24 -DefaultGateway 192.168.1.1
+
+
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses ("8.8.8.8","8.8.4.4")
+
+
+Get-NetIPConfiguration -InterfaceAlias "Ethernet"
+
+
+Set-NetIPInterface -InterfaceAlias "Ethernet" -AddressFamily IPv4 -Dhcp Enabled
+
+
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ResetServerAddresses
+
+
+Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -Dhcp Disabled
+
+
+New-NetIPAddress -InterfaceAlias "Wi-Fi" -IPAddress 192.168.1.100 -PrefixLength 24 -DefaultGateway 192.168.1.1
+
+
+Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ServerAddresses ("8.8.8.8","8.8.4.4")
+
+
+Get-NetIPConfiguration -InterfaceAlias "Wi-Fi"
+
+
+Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -Dhcp Enabled
+
+
+Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ResetServerAddresses
+
+
