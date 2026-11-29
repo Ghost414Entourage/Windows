@@ -104,6 +104,18 @@ netsh wlan connect name="PetShadow2" ssid="PetShadow2" interface="Wi-Fi"
 Start-Process "ms-settings:privacy-location"
 
 
+Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location" -Name Value
+
+
+Get-Service lfsvc
+
+
+Get-WinHomeLocation
+
+
+Set-WinHomeLocation -GeoId 244
+
+
 ----------------------------------------------------------------------------------------------------------------------------------------
 
 
