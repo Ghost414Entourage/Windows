@@ -27,7 +27,7 @@ cd C:\PortQryV2
 .\PortQry.exe -n 127.0.0.1 -p TCP -r 1:1024
 
 
-
+& "C:\PortQryV2\PortQry.exe" -?
 
 
 
