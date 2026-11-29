@@ -15,4 +15,14 @@ https://learn.microsoft.com/en-us/windows/win32/api/wuapi/nf-wuapi-iupdatesearch
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
+(Invoke-WebRequest 'https://learn.microsoft.com/en-us/windows/privacy/manage-windows-11-endpoints').Content -replace '(?is)<script.*?</script>|<style.*?</style>','' | ForEach-Object { [regex]::Matches($_,'(?i)(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+') | ForEach-Object Value | Where-Object { $_ -match '\.' -and $_ -notmatch '^(www\.)?microsoft\.com$' } | Sort-Object -Unique } | ForEach-Object { $domain = $_ -replace '^\*\.',''; try { Resolve-DnsName $domain -Type A -ErrorAction Stop | Where-Object IPAddress | Select-Object -ExpandProperty IPAddress -Unique | ForEach-Object { $ip = $_; [PSCustomObject]@{ Domain=$domain; IPAddress=$ip; Port=443; Connected=(Test-NetConnection $ip -Port 443 -InformationLevel Quiet -WarningAction SilentlyContinue) } } } catch { [PSCustomObject]@{ Domain=$domain; IPAddress='DNS_FAILED'; Port=443; Connected=$false } } } | Format-Table -AutoSize
+
+
+([regex]::Matches((Invoke-WebRequest 'https://learn.microsoft.com/en-us/windows/privacy/manage-windows-11-endpoints').Content,'(?i)(?:[a-z0-9-]+\.)+[a-z]{2,}')) | ForEach-Object Value | Sort-Object -Unique | ForEach-Object { Resolve-DnsName $_ -Type A -ErrorAction SilentlyContinue | Where-Object IPAddress | ForEach-Object { Test-NetConnection $_.IPAddress -Port 443 } }
+
+
+(Invoke-WebRequest 'https://learn.microsoft.com/en-us/windows/privacy/manage-windows-11-endpoints').Content -replace '(?is)<script.*?</script>|<style.*?</style>','' | ForEach-Object { [regex]::Matches($_,'(?i)(?:\*\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+') | ForEach-Object Value | Where-Object { $_ -match '\.' -and $_ -notmatch '^(www\.)?microsoft\.com$' } | Sort-Object -Unique } | ForEach-Object { $domain = $_ -replace '^\*\.',''; Resolve-DnsName $domain -Type A -ErrorAction SilentlyContinue | Where-Object IPAddress | ForEach-Object { Test-NetConnection $_.IPAddress -Port 443 } }
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 
