@@ -101,6 +101,9 @@ netsh wlan connect name="PetShadow" ssid="PetShadow" interface="Wi-Fi"
 netsh wlan connect name="PetShadow2" ssid="PetShadow2" interface="Wi-Fi"
 
 
+Start-Process "ms-settings:privacy-location"
+
+
 ----------------------------------------------------------------------------------------------------------------------------------------
 
 
