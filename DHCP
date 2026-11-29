@@ -47,6 +47,12 @@ Start-Service -Name Dhcp
 Get-NetAdapter
 
 
+----------------------------------------------------------------------------------------------------------------------------------------
+
+
+Set-NetIPInterface -InterfaceAlias "Ethernet" -AddressFamily IPv4 -Dhcp Disabled
+
+
 New-NetIPAddress -InterfaceAlias "Ethernet" -IPAddress 192.168.1.100 -PrefixLength 24 -DefaultGateway 192.168.1.1
 
 
@@ -60,6 +66,9 @@ Set-NetIPInterface -InterfaceAlias "Ethernet" -AddressFamily IPv4 -Dhcp Enabled
 
 
 Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ResetServerAddresses
+
+
+----------------------------------------------------------------------------------------------------------------------------------------
 
 
 Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -Dhcp Disabled
@@ -78,5 +87,10 @@ Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -Dhcp Enabled
 
 
 Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ResetServerAddresses
+
+----------------------------------------------------------------------------------------------------------------------------------------
+
+Stop-Service -Name Dhcp -Force -Verbose
+
 
 
