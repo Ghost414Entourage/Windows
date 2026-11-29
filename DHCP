@@ -88,6 +88,19 @@ Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -Dhcp Enabled
 
 Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ResetServerAddresses
 
+
+ipconfig /renew "Wi-Fi"
+
+
+Get-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv4
+
+
+netsh wlan connect name="PetShadow" ssid="PetShadow" interface="Wi-Fi"
+
+
+netsh wlan connect name="PetShadow2" ssid="PetShadow2" interface="Wi-Fi"
+
+
 ----------------------------------------------------------------------------------------------------------------------------------------
 
 
