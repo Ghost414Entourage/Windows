@@ -183,3 +183,16 @@ sc.exe enumdepend iphlpsvc
 sc.exe enumdepend WinHttpAutoProxySvc
 
 
+----------------------------------------------------------------------------------------------------------------------------------------
+
+
+netsh wlan delete profile name=*
+
+netsh wlan show profiles
+
+
+netsh winsock reset
+netsh int ip reset
+ipconfig /flushdns
+
+
