@@ -49,5 +49,33 @@ netsh wlan connect name="PetShadow2"
 
 -------------------------------------------------------------------------------------
 
+netsh wlan delete profile name=* interface=*
 
+Stop-Service -Name WlanSvc -Force
+
+Get-ChildItem -LiteralPath "C:\ProgramData\Microsoft\Wlansvc\Profiles\Interfaces" -Force | Remove-Item -Recurse -Force
+
+Start-Service -Name WlanSvc
+
+Get-ChildItem "C:\ProgramData\Microsoft\Wlansvc\Profiles\Interfaces" -Force
+
+netsh wlan show interfaces
+
+netsh wlan show profiles
+
+Disable-NetAdapter -Name "Wi-Fi" -Confirm:$false
+
+Enable-NetAdapter -Name "Wi-Fi"
+
+Restart-Service -Name WlanSvc -Force
+
+netsh wlan delete profile name="PetShadow"
+netsh wlan delete profile name="PetShadow2"
+
+
+netsh wlan show profiles
+netsh wlan show interfaces
+
+
+-------------------------------------------------------------------------------------
 
