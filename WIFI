@@ -260,10 +260,7 @@ Remove IPv6 address:
 
 Remove-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv6 -Confirm:$false
 
-
 Remove-NetIPAddress -InterfaceAlias "Wi-Fi" -Confirm:$false
-
-
 
 
 
@@ -271,12 +268,14 @@ Prevent Windows from automatically assigning new addresses:
 
 Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -Dhcp Disabled
 
-
 Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv6 -Dhcp Disabled -RouterDiscovery Disabled
+
+Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -Dhcp Enabled
+
+Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv6 -Dhcp Enabled -RouterDiscovery Enabled
 
 
 Get-NetIPConfiguration -InterfaceAlias "Wi-Fi"
-
 
 Get-NetIPAddress -InterfaceAlias "Wi-Fi"
 
