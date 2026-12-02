@@ -375,6 +375,8 @@ Get-StartApps | Where-Object Name -like "*Dell Command*"
 
 winget install --id Microsoft.DotNet.DesktopRuntime.10 --exact
 
+winget install --id Dell.CommandUpdate --exact --version 5.7.2 --source winget --accept-package-agreements --accept-source-agreements
+
 
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------
