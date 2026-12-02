@@ -100,6 +100,25 @@ netsh wlan show interfaces
 -------------------------------------------------------------------------------------
 
 
+sc.exe query WlanSvc
+
+sc.exe qc WlanSvc
+
+Get-Service -Name WlanSvc
+
+Get-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Services\WlanSvc\Parameters'
+
+sfc.exe /verifyfile=C:\Windows\System32\wlansvc.dll
+
+Get-AuthenticodeSignature "$env:windir\System32\wlansvc.dll"
+
+Get-ChildItem -LiteralPath "C:\ProgramData\Microsoft\Wlansvc\Profiles\Interfaces" -Recurse -Force -File -Filter "*.xml" | Remove-Item -Force
+
+Stop-Service -Name WlanSvc -Force
+
+Get-ChildItem -LiteralPath "C:\ProgramData\Microsoft\Wlansvc\Profiles\Interfaces" -Force | Remove-Item -Recurse -Force
+
+Start-Service -Name WlanSvc
 
 
 
