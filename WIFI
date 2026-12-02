@@ -50,7 +50,6 @@ Get-NetAdapter | Format-List -Property *
 -------------------------------------------------------------------------------------
 
 
-
 netsh wlan show profiles
 
 netsh wlan delete profile name="PetShadow"
