@@ -159,6 +159,7 @@ https://learn.microsoft.com/en-us/windows/package-manager/winget/
 
 ---------------------------------------------------------------------------------------------------------------------------------------------------------
 
+winget upgrade --id Microsoft.AppInstaller --exact --source winget
 
 winget --version
 
