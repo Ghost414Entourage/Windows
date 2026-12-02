@@ -157,7 +157,11 @@ https://github.com/microsoft/winget-cli
 
 https://learn.microsoft.com/en-us/windows/package-manager/winget/
 
+https://github.com/microsoft/winget-cli/releases
+
 ---------------------------------------------------------------------------------------------------------------------------------------------------------
+
+(Invoke-RestMethod -Uri "https://api.github.com/repos/microsoft/winget-cli/releases/latest").tag_name
 
 winget upgrade --id Microsoft.AppInstaller --exact --source winget
 
