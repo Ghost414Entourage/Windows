@@ -323,7 +323,7 @@ winget upgrade -e --id Dell.CommandUpdate.Universal
 
 winget list --id Dell.CommandUpdate.Universal -e
 
-
+Restart-Service DellClientManagementService -Force
 
 cd "C:\Program Files\Dell\CommandUpdate"
 
