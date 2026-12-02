@@ -571,6 +571,30 @@ https://developer.dell.com/
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
+winget install --id Dell.SystemUpdate --exact --version 2.3.0.2 --source winget --accept-package-agreements --accept-source-agreements
+
+
+winget list --id Dell.SystemUpdate --exact
+
+
+Get-ChildItem -Path "C:\Program Files\Dell","C:\Program Files (x86)\Dell" -Filter "dsu.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --version
+
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --help
+
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --inventory
+
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --preview
+
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --non-interactive
+
+
 
 
 
