@@ -291,3 +291,25 @@ curl.exe -I https://github.com
 
 
 --------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+Interactive configuration fields
+Field	Default value
+Interface alias	Wi-Fi
+SSID	PetShadow2
+Profile name	Same as SSID
+Connection type	ESS (infrastructure)
+Connection mode	auto
+Hidden network	false
+Authentication	WPA2PSK
+Encryption	AES for WPA2
+802.1X	false
+Password	Secure interactive input
+User scope	all
+Connect immediately	Optional
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
