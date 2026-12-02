@@ -363,6 +363,20 @@ Get-ChildItem "C:\Program Files\Dell\CommandUpdate\"
 
 & "C:\Program Files\Dell\CommandUpdate\dcu-cli.exe" -help
 
+
+
+winget search --id Microsoft.DotNet.DesktopRuntime
+
+winget list --id Microsoft.DotNet.DesktopRuntime
+
+$p = winget search --id Microsoft.DotNet.DesktopRuntime --source winget --accept-source-agreements | ForEach-Object { if ($_ -match '(Microsoft\.DotNet\.DesktopRuntime\.\d+)\s+(\d+\.\d+\.\d+)(?:\s|$)') { [PSCustomObject]@{Id=$Matches[1];Version=[version]$Matches[2]} } } | Sort-Object Version -Descending | Select-Object -First 1; if ($p) { Write-Host "Installing $($p.Id) version $($p.Version)"; winget install --id $p.Id --exact --source winget --silent --accept-package-agreements --accept-source-agreements } else { Write-Error "No stable runtime found." }
+
+Get-StartApps | Where-Object Name -like "*Dell Command*"
+
+
+
+
+
 -------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
