@@ -594,7 +594,9 @@ Get-ChildItem -Path "C:\Program Files\Dell","C:\Program Files (x86)\Dell" -Filte
 
 & "C:\Program Files\Dell\DELL System Update\DSU.exe" --non-interactive
 
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --preview --ignore-signature
 
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --non-interactive --ignore-signature
 
 
 
