@@ -292,7 +292,7 @@ curl.exe -I https://github.com
 
 --------------------------------------------------------------------------------------------------------------------------------------
 
-
+netsh wlan show networks mode=bssid
 
 Interactive configuration fields
 Field	Default value
