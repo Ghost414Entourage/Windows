@@ -323,6 +323,19 @@ https://learn.microsoft.com/en-us/uwp/schemas/mobilebroadbandschema/wlan/element
 -----------------------------------------------------------------------------------------------------------------------------------------
 
 
+Get-NetAdapter | Format-Table Name, InterfaceIndex, InterfaceGuid, InterfaceDescription -AutoSize
+
+
+$GUID = (Get-NetAdapter -Name "Wi-Fi").InterfaceGuid
+
+
+Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$GUID"
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+
 
 
 
