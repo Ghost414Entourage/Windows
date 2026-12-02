@@ -234,21 +234,18 @@ NetAdapter.Status:
 
 Disable-NetAdapter -Name "Ethernet" -Confirm:$false
 
-Enable-NetAdapter -Name "Wi-Fi" -Confirm:$false
+Disable-NetAdapter -Name "Wi-Fi" -Confirm:$false
 
 Enable-NetAdapter -Name "Wi-Fi" -Confirm:$false
 
-
+Enable-NetAdapter -Name "Ethernet" -Confirm:$false
 
 
 Restore:
 
 netsh interface ipv4 set address name="Wi-Fi" source=static address=192.168.20.100 mask=255.255.255.0 gateway=192.168.20.1
 
-
 Get-NetIPConfiguration -Detailed
-
-
 
 
 Remove IPv4 address:
