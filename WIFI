@@ -305,6 +305,10 @@ netsh wlan show networks mode=bssid
 
 netsh wlan show drivers
 
+netsh wlan show wirelesscapabilities
+
+netsh wlan show filters
+
 Interactive configuration fields
 Field	Default value
 Interface alias	Wi-Fi
