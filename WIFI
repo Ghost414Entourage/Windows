@@ -151,6 +151,13 @@ Get-NetRoute -InterfaceAlias "Wi-Fi"
 
 Clear-DnsClientCache
 
+Get-DnsClientCache
+
+Get-DnsClientCache | Format-List *
+
+Get-DnsClientCache | Format-Table Entry, RecordName, RecordType, Status, TimeToLive, Data -AutoSize
+
+
 -------------------------------------------------------------------
 
 
