@@ -198,6 +198,8 @@ Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -Name "PetShadow"
 
 IPv6Address:
 
+netsh interface ipv4 set address name="Wi-Fi" source=static address=192.168.20.100 mask=255.255.255.0 gateway=none
+
 New-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv6 -IPAddress "address" -PrefixLength 64
 
 Get-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv6
