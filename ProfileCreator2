@@ -1,0 +1,613 @@
+
+& {
+    $ErrorActionPreference = "Stop"
+
+    # ================================================
+    # INTERACTIVE INPUT FUNCTIONS
+    # ================================================
+
+    function Ask-Value {
+        param(
+            [string]$Prompt,
+            [string]$Default
+        )
+
+        $Value = Read-Host "$Prompt [$Default]"
+
+        if ([string]::IsNullOrWhiteSpace($Value)) {
+            return $Default
+        }
+
+        return $Value
+    }
+
+    function Ask-Choice {
+        param(
+            [string]$Prompt,
+            [string[]]$Choices,
+            [string]$Default
+        )
+
+        do {
+            Write-Host ""
+            Write-Host "$Prompt - available options:" -ForegroundColor Cyan
+
+            foreach ($Choice in $Choices) {
+                Write-Host "  $Choice"
+            }
+
+            $Value = Ask-Value $Prompt $Default
+
+            if ($Value -notin $Choices) {
+                Write-Host "Invalid selection. Try again." -ForegroundColor Yellow
+            }
+
+        } until ($Value -in $Choices)
+
+        return ($Choices | Where-Object { $_ -eq $Value })
+    }
+
+    # ================================================
+    # HEADER
+    # ================================================
+
+    Clear-Host
+
+    Write-Host "==================================================" -ForegroundColor Cyan
+    Write-Host "       WINDOWS WIRELESS PROFILE BUILDER" -ForegroundColor Cyan
+    Write-Host "==================================================" -ForegroundColor Cyan
+
+    Write-Host "`nAVAILABLE NETWORK ADAPTERS" -ForegroundColor Cyan
+
+    Get-NetAdapter |
+        Format-Table Name, InterfaceIndex, Status, InterfaceDescription -AutoSize
+
+    # ================================================
+    # 1. INTERFACE
+    # ================================================
+
+    $Interface = Ask-Value "Interface alias" "Wi-Fi"
+
+    $Adapter = Get-NetAdapter -Name $Interface -ErrorAction Stop
+
+    # ================================================
+    # 2. SSID
+    # ================================================
+
+    do {
+        $SSID = Ask-Value "Wireless network SSID" "PetShadow2"
+
+        $SSIDLength = [Text.Encoding]::UTF8.GetByteCount($SSID)
+
+        if ($SSIDLength -lt 1 -or $SSIDLength -gt 32) {
+            Write-Host "SSID must contain 1-32 bytes." -ForegroundColor Yellow
+        }
+
+    } until ($SSIDLength -ge 1 -and $SSIDLength -le 32)
+
+    # ================================================
+    # 3. PROFILE NAME
+    # ================================================
+
+    $ProfileName = Ask-Value "Profile name" $SSID
+
+    # ================================================
+    # 4. CONNECTION TYPE
+    # ================================================
+
+    Write-Host "`nESS  = Infrastructure network"
+    Write-Host "IBSS = Ad hoc network"
+
+    $ConnectionType = Ask-Choice "Connection type" @(
+        "ESS",
+        "IBSS"
+    ) "ESS"
+
+    # ================================================
+    # 5. CONNECTION MODE
+    # ================================================
+
+    if ($ConnectionType -eq "IBSS") {
+
+        $ConnectionMode = "manual"
+
+        Write-Host "IBSS requires manual connection mode." -ForegroundColor Yellow
+
+    } else {
+
+        $ConnectionMode = Ask-Choice "Connection mode" @(
+            "auto",
+            "manual"
+        ) "auto"
+    }
+
+    # ================================================
+    # 6. HIDDEN NETWORK
+    # ================================================
+
+    if ($ConnectionType -eq "IBSS") {
+
+        $Hidden = "false"
+
+    } else {
+
+        $Hidden = Ask-Choice "Hidden network" @(
+            "true",
+            "false"
+        ) "false"
+    }
+
+    # ================================================
+    # 7. AUTHENTICATION
+    # ================================================
+
+    $AuthenticationMap = @{
+        "Open"          = "open"
+        "WPA-Personal"  = "WPAPSK"
+        "WPA2-Personal" = "WPA2PSK"
+        "WPA3-Personal" = "WPA3SAE"
+        "OWE"           = "OWE"
+    }
+
+    if ($SSID -eq "PetShadow") {
+        $DefaultAuth = "WPA3-Personal"
+    } else {
+        $DefaultAuth = "WPA2-Personal"
+    }
+
+    if ($ConnectionType -eq "IBSS") {
+
+        # Conservative legacy ad hoc support
+        $AuthenticationChoice = Ask-Choice "Authentication" @(
+            "Open"
+        ) "Open"
+
+    } else {
+
+        $AuthenticationChoice = Ask-Choice "Authentication" @(
+            "Open",
+            "WPA-Personal",
+            "WPA2-Personal",
+            "WPA3-Personal",
+            "OWE"
+        ) $DefaultAuth
+    }
+
+    $Authentication = $AuthenticationMap[$AuthenticationChoice]
+
+    # ================================================
+    # 8. ENCRYPTION / CIPHER
+    # ================================================
+
+    $EncryptionMap = @{
+        "None" = "none"
+        "TKIP" = "TKIP"
+        "CCMP" = "AES"
+    }
+
+    switch ($AuthenticationChoice) {
+
+        "Open" {
+            $EncryptionChoice = Ask-Choice "Encryption / Cipher" @(
+                "None"
+            ) "None"
+        }
+
+        "WPA-Personal" {
+            $EncryptionChoice = Ask-Choice "Encryption / Cipher" @(
+                "TKIP",
+                "CCMP"
+            ) "CCMP"
+        }
+
+        "WPA2-Personal" {
+            $EncryptionChoice = Ask-Choice "Encryption / Cipher" @(
+                "TKIP",
+                "CCMP"
+            ) "CCMP"
+        }
+
+        "WPA3-Personal" {
+            $EncryptionChoice = Ask-Choice "Encryption / Cipher" @(
+                "CCMP"
+            ) "CCMP"
+        }
+
+        "OWE" {
+            $EncryptionChoice = Ask-Choice "Encryption / Cipher" @(
+                "CCMP"
+            ) "CCMP"
+        }
+    }
+
+    $Encryption = $EncryptionMap[$EncryptionChoice]
+
+    # ================================================
+    # 9. 802.1X
+    # ================================================
+
+    $UseOneX = "false"
+
+    Write-Host "`n802.1X authentication: $UseOneX"
+    Write-Host "Personal networks do not require enterprise EAP configuration."
+
+    # ================================================
+    # 10. WPA3 TRANSITION MODE
+    # ================================================
+
+    $TransitionMode = "false"
+    $TransitionXML = ""
+
+    if ($AuthenticationChoice -eq "WPA3-Personal") {
+
+        $TransitionMode = Ask-Choice "WPA2/WPA3 transition mode" @(
+            "true",
+            "false"
+        ) "false"
+
+        if ($TransitionMode -eq "true") {
+
+            $TransitionXML = '<transitionMode xmlns="http://www.microsoft.com/networking/WLAN/profile/v4">true</transitionMode>'
+
+        }
+    }
+
+    # ================================================
+    # 11. USER SCOPE
+    # ================================================
+
+    $UserScope = Ask-Choice "Profile user scope" @(
+        "all",
+        "current"
+    ) "all"
+
+    # ================================================
+    # 12. PASSWORD AND SHARED KEY
+    # ================================================
+
+    $SharedKey = ""
+    $Password = $null
+    $SecurePassword = $null
+    $KeyMaterial = $null
+    $KeyType = $null
+    $XML = $null
+    $TempPath = $null
+
+    try {
+
+        if ($Authentication -in @(
+            "WPAPSK",
+            "WPA2PSK",
+            "WPA3SAE"
+        )) {
+
+            if ($Authentication -eq "WPA3SAE") {
+
+                $KeyType = "passPhrase"
+
+            } else {
+
+                $KeyType = Ask-Choice "Key type" @(
+                    "passPhrase",
+                    "networkKey"
+                ) "passPhrase"
+            }
+
+            do {
+
+                if ($SecurePassword) {
+                    $SecurePassword.Dispose()
+                }
+
+                if ($KeyType -eq "networkKey") {
+                    $Prompt = "Enter 64-character hexadecimal network key"
+                } else {
+                    $Prompt = "Enter Wi-Fi password (8-63 characters)"
+                }
+
+                $SecurePassword = Read-Host $Prompt -AsSecureString
+
+                $Pointer = [Runtime.InteropServices.Marshal]::SecureStringToBSTR(
+                    $SecurePassword
+                )
+
+                try {
+
+                    $Password = [Runtime.InteropServices.Marshal]::PtrToStringBSTR(
+                        $Pointer
+                    )
+
+                } finally {
+
+                    [Runtime.InteropServices.Marshal]::ZeroFreeBSTR(
+                        $Pointer
+                    )
+                }
+
+                if ($KeyType -eq "networkKey") {
+
+                    $ValidPassword = $Password -cmatch '^[0-9a-fA-F]{64}$'
+
+                } else {
+
+                    $ValidPassword = $Password -cmatch '^[\x20-\x7E]{8,63}$'
+                }
+
+                if (-not $ValidPassword) {
+                    Write-Host "Invalid password or key format." -ForegroundColor Yellow
+                }
+
+            } until ($ValidPassword)
+
+            $KeyMaterial = [Security.SecurityElement]::Escape(
+                $Password
+            )
+
+            $SharedKey = @"
+            <sharedKey>
+                <keyType>$KeyType</keyType>
+                <protected>false</protected>
+                <keyMaterial>$KeyMaterial</keyMaterial>
+            </sharedKey>
+"@
+
+        } else {
+
+            Write-Host "`nNo password required."
+        }
+
+        # ================================================
+        # 13. GENERATE XML
+        # ================================================
+
+        $XMLName = [Security.SecurityElement]::Escape(
+            $ProfileName
+        )
+
+        $XMLSSID = [Security.SecurityElement]::Escape(
+            $SSID
+        )
+
+        $SSIDHex = (
+            [Text.Encoding]::UTF8.GetBytes($SSID) |
+            ForEach-Object { $_.ToString("X2") }
+        ) -join ""
+
+        $XML = @"
+<?xml version="1.0" encoding="UTF-8"?>
+<WLANProfile xmlns="http://www.microsoft.com/networking/WLAN/profile/v1">
+    <name>$XMLName</name>
+    <SSIDConfig>
+        <SSID>
+            <hex>$SSIDHex</hex>
+            <name>$XMLSSID</name>
+        </SSID>
+        <nonBroadcast>$Hidden</nonBroadcast>
+    </SSIDConfig>
+    <connectionType>$ConnectionType</connectionType>
+    <connectionMode>$ConnectionMode</connectionMode>
+    <MSM>
+        <security>
+            <authEncryption>
+                <authentication>$Authentication</authentication>
+                <encryption>$Encryption</encryption>
+                <useOneX>$UseOneX</useOneX>
+                $TransitionXML
+            </authEncryption>
+            $SharedKey
+        </security>
+    </MSM>
+</WLANProfile>
+"@
+
+        # Check XML syntax
+        [void][xml]$XML
+
+        # ================================================
+        # 14. CONFIGURATION SUMMARY
+        # ================================================
+
+        Write-Host "`n==================================================" -ForegroundColor Cyan
+        Write-Host "             CONFIGURATION SUMMARY" -ForegroundColor Cyan
+        Write-Host "==================================================" -ForegroundColor Cyan
+
+        [PSCustomObject]@{
+            Interface          = $Interface
+            InterfaceIndex     = $Adapter.InterfaceIndex
+            InterfaceGUID      = $Adapter.InterfaceGuid
+            SSID               = $SSID
+            SSIDHex            = $SSIDHex
+            ProfileName        = $ProfileName
+            ConnectionType     = $ConnectionType
+            ConnectionMode     = $ConnectionMode
+            HiddenNetwork      = $Hidden
+            Authentication     = $AuthenticationChoice
+            AuthenticationXML  = $Authentication
+            Encryption         = $EncryptionChoice
+            EncryptionXML      = $Encryption
+            UseOneX            = $UseOneX
+            TransitionMode     = $TransitionMode
+            KeyType            = $KeyType
+            UserScope          = $UserScope
+        } | Format-List
+
+        # ================================================
+        # 15. XML PREVIEW - PASSWORD REDACTED
+        # ================================================
+
+        $Preview = Ask-Choice "Preview generated XML" @(
+            "yes",
+            "no"
+        ) "yes"
+
+        if ($Preview -eq "yes") {
+
+            $RedactedXML = $XML -replace '(?s)<keyMaterial>.*?</keyMaterial>', '<keyMaterial>********</keyMaterial>'
+
+            Write-Host "`nGENERATED XML" -ForegroundColor Cyan
+
+            Write-Host $RedactedXML
+        }
+
+        # ================================================
+        # 16. CONFIRM CREATION
+        # ================================================
+
+        $Create = Ask-Choice "Create or replace this profile" @(
+            "yes",
+            "no"
+        ) "yes"
+
+        if ($Create -eq "no") {
+
+            Write-Host "Profile creation cancelled." -ForegroundColor Yellow
+
+            return
+        }
+
+        # ================================================
+        # 17. TEMPORARY XML FILE
+        # ================================================
+
+        $TempPath = Join-Path $env:TEMP "$([guid]::NewGuid()).xml"
+
+        $XML | Set-Content -LiteralPath $TempPath -Encoding UTF8
+
+        # ================================================
+        # 18. START WLAN AUTOCONFIG
+        # ================================================
+
+        Start-Service -Name WlanSvc
+
+        # ================================================
+        # 19. IMPORT PROFILE
+        # ================================================
+
+        Write-Host "`nIMPORTING WIRELESS PROFILE" -ForegroundColor Cyan
+
+        netsh.exe wlan add profile `
+            "filename=$TempPath" `
+            "interface=$Interface" `
+            "user=$UserScope"
+
+        if ($LASTEXITCODE -ne 0) {
+
+            throw "Windows failed to import the wireless profile."
+        }
+
+        # Remove temporary plaintext XML immediately
+        Remove-Item -LiteralPath $TempPath -Force
+
+        $TempPath = $null
+
+        # ================================================
+        # 20. VERIFY PROFILE
+        # ================================================
+
+        Write-Host "`nVERIFYING WIRELESS PROFILE" -ForegroundColor Cyan
+
+        netsh.exe wlan show profile `
+            "name=$ProfileName" `
+            "interface=$Interface"
+
+        if ($LASTEXITCODE -ne 0) {
+
+            throw "Wireless profile verification failed."
+        }
+
+        # ================================================
+        # 21. PROFILE STORAGE LOCATION
+        # ================================================
+
+        $ProfileRoot = Join-Path $env:ProgramData `
+            "Microsoft\Wlansvc\Profiles\Interfaces"
+
+        $InterfaceGUID = ([guid]$Adapter.InterfaceGuid).ToString("B").ToUpperInvariant()
+
+        $ProfileDirectory = Join-Path $ProfileRoot $InterfaceGUID
+
+        Write-Host "`nEXPECTED INTERFACE PROFILE DIRECTORY" -ForegroundColor Cyan
+
+        Write-Host $ProfileDirectory
+
+        if (Test-Path -LiteralPath $ProfileDirectory) {
+
+            Get-ChildItem `
+                -LiteralPath $ProfileDirectory `
+                -Force `
+                -File `
+                -Filter "*.xml" |
+                Select-Object FullName, LastWriteTime, Length |
+                Format-List
+
+        } else {
+
+            Write-Host "Profile directory is not currently visible." -ForegroundColor Yellow
+        }
+
+        # ================================================
+        # 22. CONNECT TO NETWORK
+        # ================================================
+
+        $Connect = Ask-Choice "Connect to this network now" @(
+            "yes",
+            "no"
+        ) "yes"
+
+        if ($Connect -eq "yes") {
+
+            netsh.exe wlan connect `
+                "name=$ProfileName" `
+                "ssid=$SSID" `
+                "interface=$Interface"
+
+            if ($LASTEXITCODE -ne 0) {
+
+                Write-Host "Connection request failed." -ForegroundColor Yellow
+
+            } else {
+
+                Write-Host "Connection request submitted." -ForegroundColor Green
+            }
+        }
+
+        # ================================================
+        # 23. DISPLAY NETWORK STATUS
+        # ================================================
+
+        Write-Host "`nWIRELESS INTERFACE STATUS" -ForegroundColor Cyan
+
+        netsh.exe wlan show interfaces
+
+        Write-Host "`nIP CONFIGURATION" -ForegroundColor Cyan
+
+        Get-NetIPConfiguration -InterfaceAlias $Interface
+
+        Write-Host "`nREGISTERED WIRELESS PROFILES" -ForegroundColor Cyan
+
+        netsh.exe wlan show profiles "interface=$Interface"
+
+        Write-Host "`nPROFILE CREATION COMPLETE" -ForegroundColor Green
+
+    } finally {
+
+        # ================================================
+        # 24. CLEANUP SENSITIVE MATERIAL
+        # ================================================
+
+        if ($TempPath -and (Test-Path -LiteralPath $TempPath)) {
+
+            Remove-Item -LiteralPath $TempPath -Force
+        }
+
+        if ($SecurePassword) {
+
+            $SecurePassword.Dispose()
+        }
+
+        $Password = $null
+        $KeyMaterial = $null
+        $SharedKey = $null
+        $XML = $null
+    }
+}
