@@ -114,14 +114,23 @@ Get-AuthenticodeSignature "$env:windir\System32\wlansvc.dll"
 
 Get-ChildItem -LiteralPath "C:\ProgramData\Microsoft\Wlansvc\Profiles\Interfaces" -Recurse -Force -File -Filter "*.xml" | Remove-Item -Force
 
-Stop-Service -Name WlanSvc -Force
-
 Get-ChildItem -LiteralPath "C:\ProgramData\Microsoft\Wlansvc\Profiles\Interfaces" -Force | Remove-Item -Recurse -Force
+
+
+-------------------------------------------------------------------
+
+
+netsh wlan delete profile name=*
+
+Restart-Service -Name WlanSvc -Force
+
+Stop-Service -Name WlanSvc -Force
 
 Start-Service -Name WlanSvc
 
+netsh wlan show profiles
 
+Stop-Process -Name SystemSettings -Force -ErrorAction SilentlyContinue
+Start-Process "ms-settings:wifi"
 
-
-
-
+-------------------------------------------------------------------
