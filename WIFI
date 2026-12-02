@@ -79,3 +79,26 @@ netsh wlan show interfaces
 
 -------------------------------------------------------------------------------------
 
+
+Disable-NetAdapterBinding -Name "Wi-Fi" -ComponentID ms_tcpip6
+
+
+Get-NetAdapterBinding -Name "Wi-Fi" -ComponentID ms_tcpip6
+
+
+Enable-NetAdapterBinding -Name "Wi-Fi" -ComponentID ms_tcpip6
+
+
+Disable-NetAdapterBinding -Name "Wi-Fi" -ComponentID ms_tcpip
+
+
+Get-NetAdapterBinding -Name "Wi-Fi" | Where-Object {$_.ComponentID -in "ms_tcpip","ms_tcpip6"}
+
+
+Enable-NetAdapterBinding -Name "Wi-Fi" -ComponentID ms_tcpip
+
+
+-------------------------------------------------------------------------------------
+
+
+
