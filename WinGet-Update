@@ -388,6 +388,14 @@ winget install --id Dell.CommandUpdate --exact --version 5.7.2 --source winget -
 
 winget list --id Dell.CommandUpdate --exact
 
+Get-ChildItem -Path "C:\Program Files\Dell","C:\Program Files (x86)\Dell" -Filter "dcu-cli.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /applyUpdates
+
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /scan
+
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /applyUpdates -reboot=disable
+
 -------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
