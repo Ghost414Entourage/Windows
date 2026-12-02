@@ -373,7 +373,7 @@ $p = winget search --id Microsoft.DotNet.DesktopRuntime --source winget --accept
 
 Get-StartApps | Where-Object Name -like "*Dell Command*"
 
-
+winget install --id Microsoft.DotNet.DesktopRuntime.10 --exact
 
 
 
