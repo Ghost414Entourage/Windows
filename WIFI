@@ -329,7 +329,144 @@ Get-NetAdapter | Format-Table Name, InterfaceIndex, InterfaceGuid, InterfaceDesc
 $GUID = (Get-NetAdapter -Name "Wi-Fi").InterfaceGuid
 
 
+$GUID
+
+
 Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\$GUID"
+
+
+Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters\Interfaces\$GUID"
+
+
+Get-ChildItem -LiteralPath "C:\ProgramData\Microsoft\Wlansvc\Profiles\Interfaces\$GUID" -Force
+
+
+# Windows Networking Services, Drivers, and Registry Locations
+
+Windows has numerous networking services and kernel drivers besides `Tcpip`. They manage different layers of network connectivity, address assignment, DNS resolution, wireless authentication, routing, and firewall protection.
+
+## 1. Primary Registry Location
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services
+
+PowerShell path:
+
+HKLM:\SYSTEM\CurrentControlSet\Services
+
+## 2. Network Protocols and Drivers
+
+| Service Name | Function |
+| Tcpip | TCP/IP protocol stack and IPv4 configuration |
+| Tcpip6 | IPv6 protocol component |
+| NetBT | NetBIOS over TCP/IP |
+| AFD | Ancillary Function Driver for Winsock |
+| NDIS | Network Driver Interface Specification |
+| Ndisuio | NDIS User-mode I/O driver |
+| nativewifip | Native Wi-Fi filter driver |
+| Psched | QoS Packet Scheduler |
+| WfpLwf | Windows Filtering Platform lightweight filter |
+| Wanarp | Remote Access IP ARP driver |
+
+## 3. Network Management Services
+
+| Service Name | Display Name / Function |
+| WlanSvc | WLAN AutoConfig |
+| Wcmsvc | Windows Connection Manager |
+| Dhcp | DHCP Client |
+| Dnscache | DNS Client |
+| NlaSvc | Network Location Awareness |
+| netprofm | Network List Service |
+| Netman | Network Connections |
+| nsi | Network Store Interface Service |
+| iphlpsvc | IP Helper |
+| WwanSvc | WWAN AutoConfig |
+| dot3svc | Wired AutoConfig |
+| NcbService | Network Connection Broker |
+
+## 4. Network Security Services
+
+| Service Name | Function |
+| BFE | Base Filtering Engine |
+| MpsSvc | Windows Defender Firewall |
+| IKEEXT | IKE and AuthIP IPsec Keying Modules |
+| PolicyAgent | IPsec Policy Agent |
+| EapHost | Extensible Authentication Protocol |
+| WinHttpAutoProxySvc | WinHTTP Web Proxy Auto-Discovery |
+
+## 5. Network Sharing and Remote Access
+
+| Service Name | Function |
+| LanmanWorkstation | SMB client |
+| LanmanServer | SMB server |
+| lmhosts | TCP/IP NetBIOS Helper |
+| SharedAccess | Internet Connection Sharing |
+| RasMan | Remote Access Connection Manager |
+| RemoteAccess | Routing and Remote Access |
+| FDResPub | Function Discovery Resource Publication |
+| fdPHost | Function Discovery Provider Host |
+| SSDPSRV | SSDP Discovery |
+| upnphost | UPnP Device Host |
+
+
+## 6. View Registry Configurations
+
+## TCP/IP
+
+Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters"
+
+## IPv6
+
+Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters"
+
+## DHCP
+
+Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Dhcp\Parameters"
+
+## DNS
+
+Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters"
+
+## Winsock
+
+Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Services\WinSock2\Parameters"
+
+
+## 7. Enumerate All Installed Services and Drivers
+
+## All Service Registry Entries
+
+Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Services" | Select-Object PSChildName
+
+## All Windows Services
+
+`Get-Service | Sort-Object Name`
+
+## All Kernel and System Drivers
+
+Get-CimInstance Win32_SystemDriver | Format-Table Name, State, StartMode, PathName -AutoSize
+
+### All Network Adapter Protocol Bindings
+
+`Get-NetAdapterBinding -Name "Wi-Fi" -AllBindings`
+
+## All Installed Networking Components
+
+`netcfg.exe -s n`
+
+
+## 8. Primary Components Relevant to Wi-Fi and IP Configuration
+
+The following components are most relevant when investigating wireless profiles, IP addresses, gateways, DHCP, and DNS configuration.
+
+| Component | Primary Responsibility |
+| Tcpip | IPv4 addresses, routing and TCP/IP configuration |
+| Tcpip6 | IPv6 protocol configuration |
+| Dhcp | Automatic IP configuration |
+| Dnscache | DNS resolution and caching |
+| WlanSvc | Wireless network profiles and connections |
+| Wcmsvc | Network connection management |
+| netprofm | Network identification and profiles |
+| nsi | Network state and interface information |
 
 
 -----------------------------------------------------------------------------------------------------------------------------------------
