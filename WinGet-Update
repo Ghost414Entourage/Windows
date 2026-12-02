@@ -319,6 +319,11 @@ winget install -e --id Dell.CommandUpdate.Universal
 
 winget install --id Dell.CommandUpdate.Universal --version <version>
 
+winget upgrade -e --id Dell.CommandUpdate.Universal
+
+winget list --id Dell.CommandUpdate.Universal -e
+
+
 
 cd "C:\Program Files\Dell\CommandUpdate"
 
