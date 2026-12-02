@@ -212,6 +212,8 @@ netsh interface ipv4 set address name="Wi-Fi" source=static address=192.168.20.1
 
 New-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -IPAddress "192.168.20.102"
 
+Remove-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -IPAddress "192.168.20.102"
+
 
 IPv6DefaultGateway:
 
@@ -221,6 +223,8 @@ New-NetRoute -InterfaceAlias "Wi-Fi" -DestinationPrefix "::/0" -NextHop "fe80::8
 IPv4DefaultGateway:
 
 New-NetRoute -InterfaceAlias "Wi-Fi" -DestinationPrefix "0.0.0.0/0" -NextHop "192.168.20.1"
+
+Remove-NetRoute -InterfaceAlias "Wi-Fi" -DestinationPrefix "0.0.0.0/0" -NextHop "192.168.20.1"
 
 
 DNSServer:
