@@ -298,6 +298,9 @@ curl.exe -I https://github.com
 
 --------------------------------------------------------------------------------------------------------------------------------------
 
+
+Restart-Service -Name WlanSvc -Force
+
 netsh wlan show networks mode=bssid
 
 netsh wlan show drivers
