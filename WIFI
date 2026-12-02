@@ -294,6 +294,8 @@ curl.exe -I https://github.com
 
 netsh wlan show networks mode=bssid
 
+ netsh wlan show drivers
+
 Interactive configuration fields
 Field	Default value
 Interface alias	Wi-Fi
