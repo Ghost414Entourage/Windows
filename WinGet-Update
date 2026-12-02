@@ -386,7 +386,7 @@ winget uninstall --id Dell.CommandUpdate.Universal --exact
 
 winget install --id Dell.CommandUpdate --exact --version 5.7.2 --source winget --accept-package-agreements --accept-source-agreements
 
-
+winget list --id Dell.CommandUpdate --exact
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------
 
