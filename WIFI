@@ -153,3 +153,139 @@ Clear-DnsClientCache
 
 -------------------------------------------------------------------
 
+
+Disable-NetAdapter -Name "Wi-Fi","Ethernet" -Confirm:$false
+
+Get-NetIPConfiguration
+
+Enable-NetAdapter -Name "Wi-Fi","Ethernet" -Confirm:$false
+
+Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -Dhcp Enabled
+
+Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv6 -Dhcp Enabled -RouterDiscovery Enabled
+
+
+Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ResetServerAddresses
+
+
+InterfaceAlias:
+
+Rename-NetAdapter -Name "Wi-Fi" -NewName "Wi-Fi"
+
+Rename-NetAdapter -Name "Wi-Fi" -NewName "Wireless"
+
+
+
+InterfaceIndex:
+
+Get-NetAdapter -Name "Wi-Fi" | Select-Object InterfaceIndex
+
+
+
+InterfaceDescription:
+
+Get-NetAdapter -Name "Wi-Fi" | Select-Object InterfaceDescription
+
+
+
+NetProfile.Name:
+
+netsh wlan connect name="PetShadow" interface="Wi-Fi"
+
+Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -Name "PetShadow"
+
+
+
+IPv6Address:
+
+New-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv6 -IPAddress "address" -PrefixLength 64
+
+Get-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv6
+
+
+
+IPv4Address:
+
+netsh interface ipv4 set address name="Wi-Fi" source=static address=192.168.20.100 mask=255.255.255.0 gateway=192.168.20.0
+
+New-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -IPAddress "192.168.20.102"
+
+
+IPv6DefaultGateway:
+
+New-NetRoute -InterfaceAlias "Wi-Fi" -DestinationPrefix "::/0" -NextHop "fe80::8eed:e1ff:fe12:ca20"
+
+
+IPv4DefaultGateway:
+
+New-NetRoute -InterfaceAlias "Wi-Fi" -DestinationPrefix "0.0.0.0/0" -NextHop "192.168.20.1"
+
+
+DNSServer:
+
+Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ServerAddresses "2600:1700:c3e0:35ee::1"
+
+Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ServerAddresses "192.168.20.1"
+
+Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ResetServerAddresses
+
+
+NetAdapter.Status:
+
+Disable-NetAdapter -Name "Ethernet" -Confirm:$false
+
+Enable-NetAdapter -Name "Wi-Fi" -Confirm:$false
+
+Enable-NetAdapter -Name "Wi-Fi" -Confirm:$false
+
+
+
+
+Restore:
+
+netsh interface ipv4 set address name="Wi-Fi" source=static address=192.168.20.100 mask=255.255.255.0 gateway=192.168.20.1
+
+
+Get-NetIPConfiguration -Detailed
+
+
+
+
+Remove IPv4 address:
+
+Remove-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -Confirm:$false
+
+
+Remove IPv6 address:
+
+Remove-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv6 -Confirm:$false
+
+
+Remove-NetIPAddress -InterfaceAlias "Wi-Fi" -Confirm:$false
+
+
+
+
+
+Prevent Windows from automatically assigning new addresses:
+
+Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -Dhcp Disabled
+
+
+Set-NetIPInterface -InterfaceAlias "Wi-Fi" -AddressFamily IPv6 -Dhcp Disabled -RouterDiscovery Disabled
+
+
+Get-NetIPConfiguration -InterfaceAlias "Wi-Fi"
+
+
+Get-NetIPAddress -InterfaceAlias "Wi-Fi"
+
+
+Test-NetConnection github.com -Port 443
+Resolve-DnsName github.com
+tracert -4 github.com
+Test-NetConnection github.com -Port 443 -InformationLevel Detailed
+curl.exe -I https://github.com
+
+
+--------------------------------------------------------------------------------------------------------------------------------------
