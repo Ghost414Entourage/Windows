@@ -491,7 +491,9 @@ The following components are most relevant when investigating wireless profiles,
 
 -----------------------------------------------------------------------------------------------------------------------------------------
 
+Disable-NetAdapterBinding -Name "Ethernet" -ComponentID ms_tcpip6
 
+Get-NetAdapterBinding -Name "Ethernet" -ComponentID ms_tcpip6
 
 
 
