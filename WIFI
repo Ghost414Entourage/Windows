@@ -211,7 +211,6 @@ New-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv6 -IPAddress "address
 Get-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv6
 
 
-
 IPv4Address:
 
 netsh interface ipv4 set address name="Wi-Fi" source=static address=192.168.20.100 mask=255.255.255.0 gateway=192.168.20.0
@@ -220,10 +219,16 @@ New-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -IPAddress "192.168
 
 Remove-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv4 -IPAddress "192.168.20.102"
 
+New-NetIPAddress -InterfaceAlias "Ethernet" -AddressFamily IPv4 -IPAddress "192.168.30.80"
+
+Remove-NetIPAddress -InterfaceAlias "Ethernet" -AddressFamily IPv4 -IPAddress "169.254.236.221"
+
 
 IPv6DefaultGateway:
 
 New-NetRoute -InterfaceAlias "Wi-Fi" -DestinationPrefix "::/0" -NextHop "fe80::8eed:e1ff:fe12:ca20"
+
+Remove-NetRoute -InterfaceAlias "Ethernet" -DestinationPrefix "::/0" -NextHop "fe80::6c63:f8ff:fe5e:2d02"
 
 
 IPv4DefaultGateway:
@@ -231,6 +236,8 @@ IPv4DefaultGateway:
 New-NetRoute -InterfaceAlias "Wi-Fi" -DestinationPrefix "0.0.0.0/0" -NextHop "192.168.20.1"
 
 Remove-NetRoute -InterfaceAlias "Wi-Fi" -DestinationPrefix "0.0.0.0/0" -NextHop "192.168.20.1"
+
+New-NetRoute -InterfaceAlias "Ethernet" -DestinationPrefix "0.0.0.0/0" -NextHop "192.168.30.1"
 
 
 DNSServer:
@@ -240,6 +247,9 @@ Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ServerAddresses "2600:1700:c
 Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ServerAddresses "192.168.20.1"
 
 Set-DnsClientServerAddress -InterfaceAlias "Wi-Fi" -ResetServerAddresses
+
+Set-DnsClientServerAddress -InterfaceAlias "Ethernet" -ServerAddresses "192.168.30.1"
+
 
 
 NetAdapter.Status:
@@ -270,6 +280,10 @@ Remove IPv6 address:
 Remove-NetIPAddress -InterfaceAlias "Wi-Fi" -AddressFamily IPv6 -Confirm:$false
 
 Remove-NetIPAddress -InterfaceAlias "Wi-Fi" -Confirm:$false
+
+Remove-NetIPAddress -InterfaceAlias "Ethernet" -AddressFamily IPv6 -Confirm:$false
+
+Remove-NetIPAddress -InterfaceAlias "Ethernet" -Confirm:$false
 
 
 
