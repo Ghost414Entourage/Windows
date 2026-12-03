@@ -1,0 +1,744 @@
+
+& {
+    $ErrorActionPreference = "Stop"
+    $adapter = "Wi-Fi"
+
+    # ==========================================
+    # ADMINISTRATOR CHECK
+    # ==========================================
+
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($identity)
+
+    if (-not $principal.IsInRole(
+        [Security.Principal.WindowsBuiltInRole]::Administrator)) {
+
+        Write-Host "Run PowerShell as Administrator." -ForegroundColor Red
+        return
+    }
+
+    $index = (Get-NetAdapter -Name $adapter).InterfaceIndex
+
+    # ==========================================
+    # CONFIGURATION MODE SELECTION
+    # ==========================================
+
+    function Read-Mode {
+        param([string]$Family)
+
+        Write-Host "`n===== $Family CONFIGURATION =====" -ForegroundColor Cyan
+        Write-Host "1. Automatic"
+        Write-Host "2. Manual only - no automatic assignment"
+        Write-Host "3. Disabled - completely turn off"
+        Write-Host "4. Keep unchanged"
+
+        do {
+            $mode = Read-Host "Select option (1-4)"
+        } until ($mode -in @("1","2","3","4"))
+
+        return $mode
+    }
+
+    # ==========================================
+    # IP ADDRESS VALIDATION
+    # ==========================================
+
+    function Read-Address {
+        param(
+            [string]$Prompt,
+            [string]$Family,
+            [bool]$Required = $false
+        )
+
+        while ($true) {
+
+            $value = (Read-Host $Prompt).Trim()
+
+            if (!$value -and !$Required) {
+                return ""
+            }
+
+            $parsed = $null
+
+            if ([System.Net.IPAddress]::TryParse(
+                $value, [ref]$parsed)) {
+
+                $type = $parsed.AddressFamily.ToString()
+
+                if (($Family -eq "IPv4" -and
+                     $type -eq "InterNetwork") -or
+                    ($Family -eq "IPv6" -and
+                     $type -eq "InterNetworkV6")) {
+
+                    if (![System.Net.IPAddress]::IsLoopback($parsed) -and
+                        $parsed.ToString() -notin @("0.0.0.0","::")) {
+
+                        return $parsed.ToString()
+                    }
+                }
+            }
+
+            Write-Host "Enter a valid $Family address." `
+                -ForegroundColor Red
+        }
+    }
+
+    # ==========================================
+    # PREFIX LENGTH VALIDATION
+    # ==========================================
+
+    function Read-Prefix {
+        param(
+            [int]$Maximum,
+            [int]$Default
+        )
+
+        while ($true) {
+
+            $value = Read-Host "Prefix length (Enter = $Default)"
+
+            if (!$value) {
+                return $Default
+            }
+
+            $number = 0
+
+            if ([int]::TryParse($value, [ref]$number) -and
+                $number -ge 1 -and
+                $number -le $Maximum) {
+
+                return $number
+            }
+
+            Write-Host "Invalid prefix length." -ForegroundColor Red
+        }
+    }
+
+    # ==========================================
+    # NETSH COMMAND EXECUTION
+    # ==========================================
+
+    function Run-Netsh {
+        param([string[]]$Arguments)
+
+        & netsh.exe @Arguments
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Command failed: netsh $($Arguments -join ' ')"
+        }
+    }
+
+    # ==========================================
+    # ENABLE OR DISABLE PROTOCOL BINDING
+    # ==========================================
+
+    function Set-ProtocolBinding {
+        param(
+            [string]$Component,
+            [bool]$Enabled
+        )
+
+        $binding = Get-NetAdapterBinding `
+            -Name $adapter `
+            -ComponentID $Component
+
+        if ($binding.Enabled -ne $Enabled) {
+
+            Set-NetAdapterBinding `
+                -Name $adapter `
+                -ComponentID $Component `
+                -Enabled $Enabled
+        }
+    }
+
+    # ==========================================
+    # REMOVE OLD IP ADDRESSES
+    # ==========================================
+
+    function Remove-OldAddresses {
+        param(
+            [string]$Family,
+            [string]$KeepAddress = "",
+            [bool]$ManualOnly = $false
+        )
+
+        foreach ($store in @("PersistentStore","ActiveStore")) {
+
+            $addresses = Get-NetIPAddress `
+                -InterfaceIndex $index `
+                -AddressFamily $Family `
+                -PolicyStore $store `
+                -ErrorAction SilentlyContinue
+
+            foreach ($entry in $addresses) {
+
+                if ($entry.IPAddress -eq $KeepAddress) {
+                    continue
+                }
+
+                # Preserve required IPv6 link-local addresses
+                if ($Family -eq "IPv6" -and
+                    ([System.Net.IPAddress]::Parse(
+                        $entry.IPAddress)).IsIPv6LinkLocal) {
+
+                    continue
+                }
+
+                if ($ManualOnly -and
+                    $entry.PrefixOrigin -ne "Manual") {
+
+                    continue
+                }
+
+                Write-Host "Removing address: $($entry.IPAddress)" `
+                    -ForegroundColor Yellow
+
+                Remove-NetIPAddress `
+                    -InputObject $entry `
+                    -Confirm:$false
+            }
+        }
+    }
+
+    # ==========================================
+    # REMOVE OLD DEFAULT GATEWAYS
+    # ==========================================
+
+    function Remove-OldGateways {
+        param(
+            [string]$Family,
+            [string]$KeepGateway = "",
+            [bool]$ManualOnly = $false
+        )
+
+        $destination = if ($Family -eq "IPv4") {
+            "0.0.0.0/0"
+        } else {
+            "::/0"
+        }
+
+        foreach ($store in @("PersistentStore","ActiveStore")) {
+
+            $routes = Get-NetRoute `
+                -InterfaceIndex $index `
+                -AddressFamily $Family `
+                -PolicyStore $store `
+                -ErrorAction SilentlyContinue |
+                Where-Object {
+                    $_.DestinationPrefix -eq $destination
+                }
+
+            foreach ($route in $routes) {
+
+                if ($route.NextHop -eq $KeepGateway) {
+                    continue
+                }
+
+                if ($ManualOnly -and
+                    $route.Protocol -ne "NetMgmt") {
+
+                    continue
+                }
+
+                Write-Host "Removing gateway: $($route.NextHop)" `
+                    -ForegroundColor Yellow
+
+                Remove-NetRoute `
+                    -InputObject $route `
+                    -Confirm:$false
+            }
+        }
+    }
+
+    # ==========================================
+    # DNS CONFIGURATION
+    # ==========================================
+
+    function Configure-DNS {
+        param(
+            [string]$Family,
+            [string]$Mode,
+            [string]$Primary = "",
+            [string]$Secondary = ""
+        )
+
+        $protocol = $Family.ToLower()
+
+        # Automatic DNS
+        if ($Mode -eq "1") {
+
+            Run-Netsh @(
+                "interface", $protocol, "set", "dnsservers",
+                "name=$adapter",
+                "source=dhcp"
+            )
+
+            return
+        }
+
+        $servers = @(
+            @($Primary, $Secondary) |
+                Where-Object { $_ } |
+                Select-Object -Unique
+        )
+
+        # Empty DNS list - do not use automatic DNS
+        if ($servers.Count -eq 0) {
+
+            Run-Netsh @(
+                "interface", $protocol, "set", "dnsservers",
+                "name=$adapter",
+                "source=static",
+                "address=none",
+                "validate=no"
+            )
+
+        } else {
+
+            # Replace existing DNS servers
+            Run-Netsh @(
+                "interface", $protocol, "set", "dnsservers",
+                "name=$adapter",
+                "source=static",
+                "address=$($servers[0])",
+                "validate=no"
+            )
+
+            # Add additional DNS servers
+            for ($i = 1; $i -lt $servers.Count; $i++) {
+
+                Run-Netsh @(
+                    "interface", $protocol, "add", "dnsservers",
+                    "name=$adapter",
+                    "address=$($servers[$i])",
+                    "index=$($i + 1)",
+                    "validate=no"
+                )
+            }
+        }
+    }
+
+    # ==========================================
+    # MAIN CONTROL PANEL
+    # ==========================================
+
+    Clear-Host
+
+    Write-Host "========================================" -ForegroundColor Cyan
+    Write-Host "       WI-FI NETWORK CONTROL PANEL" -ForegroundColor Cyan
+    Write-Host "========================================" -ForegroundColor Cyan
+
+    Write-Host "Adapter: $adapter"
+    Write-Host "Interface index: $index"
+    Write-Host "Ethernet settings will not be modified."
+
+    # ==========================================
+    # COLLECT IPv4 SETTINGS
+    # ==========================================
+
+    $mode4 = Read-Mode "IPv4"
+
+    $ip4 = ""
+    $prefix4 = 24
+    $gw4 = ""
+    $dns4a = ""
+    $dns4b = ""
+
+    if ($mode4 -eq "2") {
+
+        $ip4 = Read-Address "IPv4Address" "IPv4" $true
+
+        $prefix4 = Read-Prefix 32 24
+
+        $gw4 = Read-Address `
+            "IPv4DefaultGateway (blank = none)" "IPv4"
+
+        $dns4a = Read-Address `
+            "Primary IPv4 DNS (blank = none)" "IPv4"
+
+        $dns4b = Read-Address `
+            "Secondary IPv4 DNS (blank = none)" "IPv4"
+    }
+
+    # ==========================================
+    # COLLECT IPv6 SETTINGS
+    # ==========================================
+
+    $mode6 = Read-Mode "IPv6"
+
+    $ip6 = ""
+    $prefix6 = 64
+    $gw6 = ""
+    $dns6a = ""
+    $dns6b = ""
+
+    if ($mode6 -eq "2") {
+
+        $ip6 = Read-Address "IPv6Address" "IPv6" $true
+
+        $prefix6 = Read-Prefix 128 64
+
+        $gw6 = Read-Address `
+            "IPv6DefaultGateway (blank = none)" "IPv6"
+
+        $dns6a = Read-Address `
+            "Primary IPv6 DNS (blank = none)" "IPv6"
+
+        $dns6b = Read-Address `
+            "Secondary IPv6 DNS (blank = none)" "IPv6"
+    }
+
+    # ==========================================
+    # REVIEW SETTINGS
+    # ==========================================
+
+    $modeNames = @{
+        "1" = "Automatic"
+        "2" = "Manual only"
+        "3" = "Disabled"
+        "4" = "Unchanged"
+    }
+
+    Write-Host "`n===== REVIEW SETTINGS =====" -ForegroundColor Cyan
+
+    [PSCustomObject]@{
+        InterfaceAlias     = $adapter
+        InterfaceIndex     = $index
+
+        IPv4Mode           = $modeNames[$mode4]
+        IPv4Address        = $ip4
+        IPv4PrefixLength   = $prefix4
+        IPv4DefaultGateway = $gw4
+        IPv4DNS1           = $dns4a
+        IPv4DNS2           = $dns4b
+
+        IPv6Mode           = $modeNames[$mode6]
+        IPv6Address        = $ip6
+        IPv6PrefixLength   = $prefix6
+        IPv6DefaultGateway = $gw6
+        IPv6DNS1           = $dns6a
+        IPv6DNS2           = $dns6b
+
+    } | Format-List
+
+    Write-Host "WARNING: Wi-Fi connectivity may be interrupted." `
+        -ForegroundColor Yellow
+
+    if ($mode4 -eq "3" -and $mode6 -eq "3") {
+
+        Write-Host "WARNING: Both IP protocols will be disabled." `
+            -ForegroundColor Red
+    }
+
+    if ((Read-Host "Type APPLY to confirm") -ne "APPLY") {
+
+        Write-Host "Cancelled. No changes made." `
+            -ForegroundColor Yellow
+
+        return
+    }
+
+    # ==========================================
+    # BACKUP EXISTING CONFIGURATION
+    # ==========================================
+
+    $backup = Join-Path $env:USERPROFILE (
+        "WiFi-Network-Backup-" +
+        (Get-Date -Format "yyyyMMdd-HHmmss") +
+        ".txt"
+    )
+
+    ipconfig /all | Out-File $backup
+
+    netsh interface ipv4 dump |
+        Out-File $backup -Append
+
+    netsh interface ipv6 dump |
+        Out-File $backup -Append
+
+    Get-NetAdapterBinding -Name $adapter |
+        Format-Table -AutoSize |
+        Out-File $backup -Append
+
+    Get-NetIPInterface -InterfaceIndex $index |
+        Format-List * |
+        Out-File $backup -Append
+
+    Write-Host "`nBackup saved: $backup" -ForegroundColor Green
+
+    try {
+
+        # ======================================
+        # APPLY IPv4 SETTINGS
+        # ======================================
+
+        Write-Host "`n===== APPLYING IPv4 =====" -ForegroundColor Cyan
+
+        switch ($mode4) {
+
+            # AUTOMATIC IPv4
+            "1" {
+
+                Set-ProtocolBinding "ms_tcpip" $true
+
+                Set-NetIPInterface `
+                    -InterfaceIndex $index `
+                    -AddressFamily IPv4 `
+                    -RouterDiscovery ControlledByDHCP
+
+                Remove-OldGateways "IPv4" "" $true
+                Remove-OldAddresses "IPv4" "" $true
+
+                Run-Netsh @(
+                    "interface", "ipv4", "set", "address",
+                    "name=$adapter",
+                    "source=dhcp",
+                    "store=persistent"
+                )
+
+                Configure-DNS "IPv4" "1"
+
+                Write-Host "IPv4 automatic configuration enabled." `
+                    -ForegroundColor Green
+            }
+
+            # MANUAL IPv4
+            "2" {
+
+                Set-ProtocolBinding "ms_tcpip" $true
+
+                # Disable automatic configuration
+                Set-NetIPInterface `
+                    -InterfaceIndex $index `
+                    -AddressFamily IPv4 `
+                    -Dhcp Disabled `
+                    -RouterDiscovery Disabled
+
+                $gateway = if ($gw4) {
+                    $gw4
+                } else {
+                    "none"
+                }
+
+                # Assign specified IPv4 address
+                Run-Netsh @(
+                    "interface", "ipv4", "set", "address",
+                    "name=$adapter",
+                    "source=static",
+                    "address=$ip4/$prefix4",
+                    "gateway=$gateway",
+                    "store=persistent"
+                )
+
+                # Remove unwanted additional addresses
+                Remove-OldAddresses "IPv4" $ip4
+
+                # Remove unwanted default gateways
+                Remove-OldGateways "IPv4" $gw4
+
+                # Assign only specified DNS servers
+                Configure-DNS "IPv4" "2" $dns4a $dns4b
+
+                Write-Host "IPv4 manual configuration applied." `
+                    -ForegroundColor Green
+            }
+
+            # DISABLE IPv4
+            "3" {
+
+                Set-ProtocolBinding "ms_tcpip" $false
+
+                Write-Host "IPv4 disabled on Wi-Fi." `
+                    -ForegroundColor Green
+            }
+
+            # KEEP IPv4 UNCHANGED
+            "4" {
+
+                Write-Host "IPv4 settings unchanged."
+            }
+        }
+
+        # ======================================
+        # APPLY IPv6 SETTINGS
+        # ======================================
+
+        Write-Host "`n===== APPLYING IPv6 =====" -ForegroundColor Cyan
+
+        switch ($mode6) {
+
+            # AUTOMATIC IPv6
+            "1" {
+
+                Set-ProtocolBinding "ms_tcpip6" $true
+
+                Remove-OldGateways "IPv6" "" $true
+                Remove-OldAddresses "IPv6" "" $true
+
+                # Restore automatic router configuration
+                Set-NetIPInterface `
+                    -InterfaceIndex $index `
+                    -AddressFamily IPv6 `
+                    -RouterDiscovery Enabled `
+                    -ManagedAddressConfiguration Enabled `
+                    -OtherStatefulConfiguration Enabled
+
+                Configure-DNS "IPv6" "1"
+
+                Write-Host "IPv6 automatic configuration enabled." `
+                    -ForegroundColor Green
+            }
+
+            # MANUAL IPv6
+            "2" {
+
+                Set-ProtocolBinding "ms_tcpip6" $true
+
+                # Block automatic IPv6 configuration
+                Set-NetIPInterface `
+                    -InterfaceIndex $index `
+                    -AddressFamily IPv6 `
+                    -RouterDiscovery Disabled `
+                    -ManagedAddressConfiguration Disabled `
+                    -OtherStatefulConfiguration Disabled
+
+                # Remove existing IPv6 gateways and addresses
+                Remove-OldGateways "IPv6"
+                Remove-OldAddresses "IPv6"
+
+                # Assign only specified global IPv6 address
+                New-NetIPAddress `
+                    -InterfaceIndex $index `
+                    -AddressFamily IPv6 `
+                    -IPAddress $ip6 `
+                    -PrefixLength $prefix6 |
+                    Out-Null
+
+                # Assign IPv6 gateway if provided
+                if ($gw6) {
+
+                    New-NetRoute `
+                        -InterfaceIndex $index `
+                        -DestinationPrefix "::/0" `
+                        -NextHop ($gw6 -replace '%.*$','') |
+                        Out-Null
+                }
+
+                # Assign only specified DNS servers
+                Configure-DNS "IPv6" "2" $dns6a $dns6b
+
+                Write-Host "IPv6 manual configuration applied." `
+                    -ForegroundColor Green
+            }
+
+            # DISABLE IPv6
+            "3" {
+
+                Set-ProtocolBinding "ms_tcpip6" $false
+
+                Write-Host "IPv6 disabled on Wi-Fi." `
+                    -ForegroundColor Green
+            }
+
+            # KEEP IPv6 UNCHANGED
+            "4" {
+
+                Write-Host "IPv6 settings unchanged."
+            }
+        }
+
+        # Clear cached DNS entries
+        Clear-DnsClientCache
+
+        Write-Host "`n========================================" `
+            -ForegroundColor Green
+
+        Write-Host "     WI-FI CONFIGURATION COMPLETE" `
+            -ForegroundColor Green
+
+        Write-Host "========================================" `
+            -ForegroundColor Green
+
+    } catch {
+
+        Write-Host "`nERROR: $_" -ForegroundColor Red
+
+        Write-Host "Some settings may already have changed."
+
+        Write-Host "Previous configuration backup: $backup"
+    }
+
+    # ==========================================
+    # DISPLAY PROTOCOL STATUS
+    # ==========================================
+
+    Write-Host "`n===== PROTOCOL STATUS =====" -ForegroundColor Cyan
+
+    Get-NetAdapterBinding -Name $adapter |
+        Where-Object {
+            $_.ComponentID -in @("ms_tcpip","ms_tcpip6")
+        } |
+        Format-Table DisplayName, ComponentID, Enabled
+
+    # ==========================================
+    # DISPLAY CURRENT CONFIGURATION
+    # ==========================================
+
+    Write-Host "`n===== CURRENT WI-FI CONFIGURATION =====" `
+        -ForegroundColor Cyan
+
+    Get-NetIPConfiguration `
+        -InterfaceAlias $adapter `
+        -ErrorAction SilentlyContinue
+
+    # ==========================================
+    # DISPLAY AUTOMATIC CONFIGURATION STATUS
+    # ==========================================
+
+    Write-Host "`n===== AUTOMATIC CONFIGURATION STATUS =====" `
+        -ForegroundColor Cyan
+
+    Get-NetIPInterface `
+        -InterfaceIndex $index `
+        -ErrorAction SilentlyContinue |
+        Format-Table AddressFamily,
+                     Dhcp,
+                     RouterDiscovery,
+                     ManagedAddressConfiguration,
+                     OtherStatefulConfiguration
+
+    # ==========================================
+    # DISPLAY ALL ASSIGNED IP ADDRESSES
+    # ==========================================
+
+    Write-Host "`n===== ALL ASSIGNED WI-FI ADDRESSES =====" `
+        -ForegroundColor Cyan
+
+    Get-NetIPAddress `
+        -InterfaceIndex $index `
+        -ErrorAction SilentlyContinue |
+        Format-Table IPAddress,
+                     PrefixLength,
+                     PrefixOrigin,
+                     SuffixOrigin,
+                     AddressState
+
+    # ==========================================
+    # DISPLAY DNS SERVERS
+    # ==========================================
+
+    Write-Host "`n===== WI-FI DNS SERVERS =====" `
+        -ForegroundColor Cyan
+
+    Get-DnsClientServerAddress `
+        -InterfaceIndex $index `
+        -ErrorAction SilentlyContinue |
+        Format-Table InterfaceAlias,
+                     AddressFamily,
+                     ServerAddresses
+
+    Write-Host "`n===== END OF CONFIGURATION =====" `
+        -ForegroundColor Cyan
+}
+
+
