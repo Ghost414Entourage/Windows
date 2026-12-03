@@ -1,8 +1,0 @@
-https://www.hp.com/us-en/shop/tech-takes/how-to-stop-laptop-from-sleeping-windows-11
-
-
-powercfg /query
-
-powercfg /a
-
-
