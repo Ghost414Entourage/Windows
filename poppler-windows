@@ -6,6 +6,19 @@ Invoke-WebRequest -Uri "https://aka.ms/vc14/vc_redist.x64.exe" -OutFile "vc_redi
 
 Start-Process ".\vc_redist.x64.exe" -Verb RunAs -Wait
 
+winget search Microsoft.VCRedist
+
+(Get-CimInstance Win32_OperatingSystem).OSArchitecture
+
+$a=(Get-CimInstance Win32_OperatingSystem).OSArchitecture; $id=if($a -match 'ARM'){'Microsoft.VCRedist.2015+.arm64'}elseif($a -match '64'){'Microsoft.VCRedist.2015+.x64'}else{'Microsoft.VCRedist.2015+.x86'}; winget install --id $id -e --accept-package-agreements --accept-source-agreements
+
+$a=(Get-CimInstance Win32_OperatingSystem).OSArchitecture; if($a -match '64-bit'){$ids=@('Microsoft.VCRedist.2015+.x64','Microsoft.VCRedist.2015+.x86')}else{$ids=@('Microsoft.VCRedist.2015+.x86')}; $ids | ForEach-Object { winget install --id $_ -e --accept-package-agreements --accept-source-agreements }
+
+winget list --id Microsoft.VCRedist
+
+winget list --name "Microsoft Visual C++"
+
+
 
 =================================================================================================================================================================================
 
