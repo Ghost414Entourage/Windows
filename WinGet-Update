@@ -319,6 +319,7 @@ winget show Dell.CommandUpdate.Universal
 
 winget show Dell.CommandUpdate.Universal --versions
 
+winget install --id Dell.CommandUpdate --exact --version 5.7.2
 
 winget install -e --id Dell.CommandUpdate.Universal
 
