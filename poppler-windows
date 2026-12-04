@@ -400,6 +400,11 @@ Install-Module PSDscResources -Scope AllUsers
 Install-Module ComputerManagementDsc -Scope AllUsers
 Install-Module NetworkingDsc -Scope AllUsers
 
+Install-Module SecurityPolicyDsc, AuditPolicyDsc, PSDscResources, ComputerManagementDsc, NetworkingDsc -Scope AllUsers -Force -AllowClobber
+
+Install-Module SecurityPolicyDsc, AuditPolicyDsc, PSDscResources, ComputerManagementDsc, NetworkingDsc -Scope AllUsers -Force -AllowClobber; Import-Module SecurityPolicyDsc, AuditPolicyDsc, PSDscResources, ComputerManagementDsc, NetworkingDsc
+
+
 
 Get-DscResource -Name AccountPolicy -Syntax
 
