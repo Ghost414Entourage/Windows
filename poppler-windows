@@ -393,6 +393,11 @@ notepad .\CIS_Controls.txt
 
 =================================================================================================================================================================================
 
+Get-Module -Name PSDesiredStateConfiguration -ListAvailable
+
+Install-Module -Name PSDesiredStateConfiguration -RequiredVersion 1.1 -Force
+Import-Module PSDesiredStateConfiguration -RequiredVersion 1.1 -Force
+Get-Module PSDesiredStateConfiguration
 
 Install-Module SecurityPolicyDsc -Scope AllUsers
 Install-Module AuditPolicyDsc -Scope AllUsers
@@ -425,8 +430,25 @@ Install-Module -Name SecurityPolicyDsc -RequiredVersion 2.10.0.0 -Scope AllUsers
 Get-Service WinRM | Format-List Name, Status, StartType
 Test-WSMan localhost
 
+-------------------------------------------------------------------------------------------------------------------------------------
+
+Get-DscResource -Name AccountPolicy -Module SecurityPolicyDsc
+
+Get-DscResource -Name AccountPolicy -Module SecurityPolicyDsc | Select-Object -ExpandProperty Properties
 
 Get-Command -Module MSFT_AccountPolicy
+
+
+
+$Module = Get-Module -ListAvailable SecurityPolicyDsc |
+    Where-Object { $_.Version -eq '2.10.0.0' } |
+    Select-Object -First 1
+
+$Module | Format-List Name, Version, ModuleBase
+
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
 
 
 Install-Module AuditPolicyDsc -RequiredVersion 1.4.0.0 -Scope AllUsers -Force
@@ -453,6 +475,9 @@ Get-Module -ListAvailable -Name @(
 C:\Program Files\WindowsPowerShell\Modules\
 
 
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls13
@@ -467,6 +492,58 @@ Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL
 
 
 Install-PackageProvider -Name NuGet -Force
+
+
+------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+Install-Module -Name SecurityPolicyDsc -Scope AllUsers
+
+Get-DscResource -Name AccountPolicy -Syntax
+
+Get-DscResource -Name SecurityOption -Syntax
+
+Get-DscResource -Name UserRightsAssignment -Syntax
+
+Get-DscResource -Name AuditPolicySubcategory -Syntax
+
+Get-DscResource -Name FirewallProfile -Syntax
+
+
+
+
+
+Install-Module AuditPolicyDsc -RequiredVersion 1.4.0.0 -Scope AllUsers -Force
+
+Install-Module NetworkingDsc -RequiredVersion 9.1.0 -Scope AllUsers -Force
+
+Install-Module PSDscResources -RequiredVersion 2.12.0.0 -Scope AllUsers -Force
+
+Install-Module GPRegistryPolicyDsc -RequiredVersion 1.3.1 -Scope AllUsers -Force
+
+Install-Module ComputerManagementDsc -RequiredVersion 10.0.0 -Scope AllUsers -Force
+
+
+
+Get-Module -ListAvailable -Name @(
+    'SecurityPolicyDsc'
+    'AuditPolicyDsc'
+    'NetworkingDsc'
+    'PSDscResources'
+    'GPRegistryPolicyDsc'
+    'ComputerManagementDsc'
+) | Select-Object Name, Version, ModuleBase
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
@@ -672,6 +749,7 @@ Get-ExecutionPolicy -List
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force
 
 Set-ExecutionPolicy -Scope Process -ExecutionPolicy Undefined -Force
+
 
 
 
