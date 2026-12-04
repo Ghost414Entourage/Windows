@@ -407,6 +407,9 @@ Stop-Service -Name DellClientManagementService -Force
 & "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /scan
 & "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /applyUpdates
 
+Set-Service DellClientManagementService -StartupType Manual
+Stop-Service DellClientManagementService -Force
+
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------
 
