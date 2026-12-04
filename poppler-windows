@@ -1,0 +1,381 @@
+cd "$env:USERPROFILE\Downloads"
+
+Invoke-WebRequest -Uri "https://aka.ms/vc14/vc_redist.x64.exe" -OutFile "vc_redist.x64.exe"
+
+Start-Process ".\vc_redist.x64.exe" -Verb RunAs -Wait
+
+
+=================================================================================================================================================================================
+
+
+
+cd "$env:USERPROFILE\Downloads"
+
+$Release = Invoke-RestMethod `
+    -Uri "https://api.github.com/repos/oschwartz10612/poppler-windows/releases/latest"
+
+$Zip = $Release.assets |
+    Where-Object { $_.name -like "Release-*.zip" } |
+    Select-Object -First 1
+
+Invoke-WebRequest `
+    -Uri $Zip.browser_download_url `
+    -OutFile ".\poppler.zip"
+
+Expand-Archive `
+    -Path ".\poppler.zip" `
+    -DestinationPath ".\Poppler" `
+    -Force
+
+$PdfToText = Get-ChildItem ".\Poppler" `
+    -Filter "pdftotext.exe" `
+    -Recurse |
+    Select-Object -First 1 -ExpandProperty FullName
+
+& $PdfToText -v
+
+
+
+=================================================================================================================================================================================
+
+
+& $PdfToText -enc UTF-8 -nopgbrk `
+    ".\CIS_Microsoft_Windows_11_Stand-alone_Benchmark_v5.0.1.pdf" `
+    ".\CIS_Windows11.txt"
+
+
+
+(Get-Content ".\CIS_Windows11.txt").Count
+
+(Select-String -Path ".\CIS_Windows11.txt" -Pattern '^\s*Audit:\s*$').Count
+
+(Select-String -Path ".\CIS_Windows11.txt" -Pattern '^\s*Remediation:\s*$').Count
+
+
+
+=================================================================================================================================================================================
+
+
+# Input and output paths
+$InputFile = ".\CIS_Windows11.txt"
+$OutputFile = ".\CIS_Audits_Only.txt"
+
+# Read benchmark text
+$Text = Get-Content $InputFile -Raw -Encoding UTF8
+
+# Remove page numbers
+$Text = $Text -replace '(?m)^[ \t]*Page \d+(?: of \d+)?[ \t]*\r?$', ''
+
+# Extract everything between Audit and Remediation
+$Pattern = '(?ms)^[ \t]*Audit:[ \t]*\r?\n(?<Content>.*?)(?=^[ \t]*Remediation:[ \t]*\r?$)'
+
+$Audits = [regex]::Matches($Text, $Pattern)
+
+# Verify extraction count
+if ($Audits.Count -ne 488) {
+    throw "Validation failed. Expected 488 sections, found $($Audits.Count)."
+}
+
+# Format extracted sections
+$Results = for ($i = 0; $i -lt $Audits.Count; $i++) {
+
+    $Content = $Audits[$i].Groups['Content'].Value.Trim()
+
+    @"
+============================================================
+AUDIT SECTION $($i + 1) OF $($Audits.Count)
+============================================================
+
+Audit:
+$Content
+
+"@
+}
+
+# Save results
+$Results | Set-Content $OutputFile -Encoding UTF8
+
+# Display summary
+Write-Host "Extraction complete." -ForegroundColor Green
+Write-Host "Audit sections: $($Audits.Count)"
+Write-Host "Output: $OutputFile"
+
+
+=================================================================================================================================================================================
+
+
+notepad .\CIS_Audits_Only.txt
+
+(Select-String -Path ".\CIS_Audits_Only.txt" -Pattern '^Audit:$').Count
+
+
+=================================================================================================================================================================================
+
+
+
+# ============================================================
+# CIS WINDOWS 11 BENCHMARK PARSER
+# Version 1.1
+# ============================================================
+
+Set-Location "$env:USERPROFILE\Downloads"
+
+# Input and output files
+$InputFile = ".\CIS_Windows11.txt"
+$OutputTXT = ".\CIS_Controls.txt"
+$OutputCSV = ".\CIS_Controls.csv"
+$OutputJSON = ".\CIS_Controls.json"
+
+# Expected number of controls
+$ExpectedCount = 488
+
+# Verify input file exists
+if (-not (Test-Path $InputFile)) {
+    throw "Input file not found: $InputFile"
+}
+
+# Read benchmark text
+$Text = Get-Content $InputFile -Raw -Encoding UTF8
+
+# Remove page numbers
+$Text = $Text -replace '(?m)^[ \t]*Page \d+(?: of \d+)?[ \t]*\r?$', ''
+
+# Identify CIS control headings
+$ControlPattern = '(?m)^[ \t]*(?<ID>\d+(?:\.\d+)+)[ \t]+(?<Title>[^\r\n]+(?:\r?\n(?![ \t]*\d+(?:\.\d+)*[ \t]+)[^\r\n]+){0,4}?)[ \t]*\((?<Type>Automated|Manual)\)[ \t]*\r?$'
+
+$Controls = [regex]::Matches($Text, $ControlPattern)
+
+# Identify section headings
+$AuditHeaders = [regex]::Matches(
+    $Text,
+    '(?m)^[ \t]*Audit:[ \t]*\r?$'
+)
+
+$RemediationHeaders = [regex]::Matches(
+    $Text,
+    '(?m)^[ \t]*Remediation:[ \t]*\r?$'
+)
+
+# Validate section counts
+if ($AuditHeaders.Count -ne $ExpectedCount -or
+    $RemediationHeaders.Count -ne $ExpectedCount) {
+
+    throw "Unexpected Audit or Remediation count."
+}
+
+# ============================================================
+# EXTRACT CONTROLS
+# ============================================================
+
+$Results = for ($i = 0; $i -lt $AuditHeaders.Count; $i++) {
+
+    $AuditHeader = $AuditHeaders[$i]
+    $RemediationHeader = $RemediationHeaders[$i]
+
+    # Validate section ordering
+    if ($RemediationHeader.Index -le $AuditHeader.Index) {
+        throw "Invalid section ordering at section $($i + 1)"
+    }
+
+    if ($i -lt ($AuditHeaders.Count - 1)) {
+
+        if ($RemediationHeader.Index -ge $AuditHeaders[$i + 1].Index) {
+            throw "Incorrect Audit/Remediation pairing at section $($i + 1)"
+        }
+    }
+
+    # Find associated control heading
+    $Control = $Controls | Where-Object {
+        $_.Index -lt $AuditHeader.Index -and
+        ($i -eq 0 -or
+         $_.Index -gt $RemediationHeaders[$i - 1].Index)
+    } | Select-Object -Last 1
+
+    # Initialize control metadata
+    $ControlID = ""
+    $Title = ""
+    $Assessment = ""
+
+    # Extract metadata BEFORE creating the object
+    if ($null -ne $Control) {
+
+        $ControlID = $Control.Groups['ID'].Value
+
+        $Title = $Control.Groups['Title'].Value `
+            -replace '\s+', ' '
+
+        $Assessment = $Control.Groups['Type'].Value
+    }
+
+    # Extract Audit section
+    $AuditStart = $AuditHeader.Index + $AuditHeader.Length
+
+    $Audit = $Text.Substring(
+        $AuditStart,
+        $RemediationHeader.Index - $AuditStart
+    ).Trim()
+
+    # Extract Remediation section
+    $RemediationStart = $RemediationHeader.Index +
+                        $RemediationHeader.Length
+
+    $Remaining = $Text.Substring($RemediationStart)
+
+    $EndPattern = '(?m)^[ \t]*(?:Default Value:|References:|Additional Information:|CIS Controls[^\r\n]*:|Audit:|Profile Applicability:|Remediation:)'
+
+    $EndMatch = [regex]::Match(
+        $Remaining,
+        $EndPattern
+    )
+
+    if ($EndMatch.Success) {
+
+        $Remediation = $Remaining.Substring(
+            0,
+            $EndMatch.Index
+        ).Trim()
+
+    } else {
+
+        $Remediation = $Remaining.Trim()
+    }
+
+    # Detect registry locations
+    $RegistryPattern = '\b(?:HKLM|HKCU|HKCR|HKU|HKCC|HKEY_LOCAL_MACHINE|HKEY_CURRENT_USER)\\'
+
+    $ContainsRegistry = [bool](
+        $Audit -match $RegistryPattern
+    )
+
+    # Create structured control object
+    [PSCustomObject]@{
+        Section          = $i + 1
+        ControlID        = $ControlID
+        Title            = $Title
+        Assessment       = $Assessment
+        ContainsRegistry = $ContainsRegistry
+        Audit            = $Audit
+        Remediation      = $Remediation
+    }
+}
+
+# ============================================================
+# EXPORT RESULTS
+# ============================================================
+
+# Export human-readable TXT
+$Results | ForEach-Object {
+
+@"
+============================================================
+SECTION $($_.Section) OF $ExpectedCount
+============================================================
+
+Control ID: $($_.ControlID)
+Title: $($_.Title)
+Assessment: $($_.Assessment)
+Contains Registry: $($_.ContainsRegistry)
+
+Audit:
+$($_.Audit)
+
+Remediation:
+$($_.Remediation)
+
+"@
+
+} | Set-Content $OutputTXT -Encoding UTF8
+
+# Export CSV
+$Results | Export-Csv $OutputCSV `
+    -NoTypeInformation -Encoding UTF8
+
+# Export JSON
+ConvertTo-Json -InputObject @($Results) -Depth 5 |
+    Set-Content $OutputJSON -Encoding UTF8
+
+# ============================================================
+# VALIDATION
+# ============================================================
+
+$Identified = @(
+    $Results | Where-Object { $_.ControlID }
+).Count
+
+$Missing = @(
+    $Results | Where-Object { -not $_.ControlID }
+).Count
+
+$Duplicates = @(
+    $Results |
+        Where-Object { $_.ControlID } |
+        Group-Object ControlID |
+        Where-Object { $_.Count -gt 1 }
+).Count
+
+$RegistryCount = @(
+    $Results | Where-Object { $_.ContainsRegistry }
+).Count
+
+$AutomatedCount = @(
+    $Results | Where-Object { $_.Assessment -eq "Automated" }
+).Count
+
+$ManualCount = @(
+    $Results | Where-Object { $_.Assessment -eq "Manual" }
+).Count
+
+# Display results
+Write-Host ""
+Write-Host "========================================" -ForegroundColor Cyan
+Write-Host "CIS BENCHMARK EXTRACTION SUMMARY" -ForegroundColor Cyan
+Write-Host "========================================" -ForegroundColor Cyan
+
+Write-Host "Audit headings:          $($AuditHeaders.Count)"
+Write-Host "Remediation headings:    $($RemediationHeaders.Count)"
+Write-Host "Extracted controls:      $($Results.Count)"
+Write-Host "Identified control IDs:  $Identified"
+Write-Host "Missing control IDs:     $Missing"
+Write-Host "Duplicate control IDs:   $Duplicates"
+Write-Host "Automated controls:      $AutomatedCount"
+Write-Host "Manual controls:         $ManualCount"
+Write-Host "Registry candidates:     $RegistryCount"
+
+Write-Host ""
+
+if ($Results.Count -eq $ExpectedCount -and
+    $Missing -eq 0 -and
+    $Duplicates -eq 0) {
+
+    Write-Host "STRUCTURAL VALIDATION PASSED" -ForegroundColor Green
+
+} else {
+
+    Write-Host "VALIDATION REQUIRES REVIEW" -ForegroundColor Yellow
+}
+
+Write-Host ""
+Write-Host "Generated files:" -ForegroundColor Cyan
+Write-Host $OutputTXT
+Write-Host $OutputCSV
+Write-Host $OutputJSON
+
+
+=================================================================================================================================================================================
+
+
+notepad .\CIS_Controls.txt
+
+
+=================================================================================================================================================================================
+
+
+Install-Module SecurityPolicyDsc -Scope AllUsers
+Install-Module AuditPolicyDsc -Scope AllUsers
+Install-Module PSDscResources -Scope AllUsers
+Install-Module ComputerManagementDsc -Scope AllUsers
+Install-Module NetworkingDsc -Scope AllUsers
+
+
+
+
