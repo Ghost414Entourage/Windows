@@ -428,6 +428,17 @@ C:\Program Files\WindowsPowerShell\Modules\
 
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
 
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls13
+
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols
+
+foreach ($Protocol in @('TLS 1.2','TLS 1.3')) { foreach ($Role in @('Client','Server')) { $Path = "HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\$Protocol\$Role"; New-Item -Path $Path -Force | Out-Null; New-ItemProperty -Path $Path -Name Enabled -Value 1 -PropertyType DWord -Force | Out-Null; New-ItemProperty -Path $Path -Name DisabledByDefault -Value 0 -PropertyType DWord -Force | Out-Null } }
+
+Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols' -Recurse | Where-Object { $_.Name -match '\\TLS 1\.[23]\\(Client|Server)$' } | Get-ItemProperty | Select-Object @{N='Protocol';E={($_.PSPath -split '\\')[-2]}}, @{N='Role';E={$_.PSChildName}}, Enabled, DisabledByDefault | Format-Table -AutoSize
+
+
 Install-PackageProvider -Name NuGet -Force
 
 
