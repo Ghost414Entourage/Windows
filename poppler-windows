@@ -1,5 +1,7 @@
 cd "$env:USERPROFILE\Downloads"
 
+Set-Location "$env:USERPROFILE\Downloads"
+
 Invoke-WebRequest -Uri "https://aka.ms/vc14/vc_redist.x64.exe" -OutFile "vc_redist.x64.exe"
 
 Start-Process ".\vc_redist.x64.exe" -Verb RunAs -Wait
@@ -375,6 +377,267 @@ Install-Module AuditPolicyDsc -Scope AllUsers
 Install-Module PSDscResources -Scope AllUsers
 Install-Module ComputerManagementDsc -Scope AllUsers
 Install-Module NetworkingDsc -Scope AllUsers
+
+
+Get-DscResource -Name AccountPolicy -Syntax
+
+Get-DscResource -Name SecurityOption -Syntax
+
+Get-DscResource -Name UserRightsAssignment -Syntax
+
+Get-DscResource -Name AuditPolicySubcategory -Syntax
+
+Get-DscResource -Name FirewallProfile -Syntax
+
+
+Get-Module -ListAvailable SecurityPolicyDsc | Select-Object Name, Version, Path
+
+Install-Module -Name SecurityPolicyDsc -RequiredVersion 2.10.0.0 -Scope AllUsers -Force
+
+
+Get-Service WinRM | Format-List Name, Status, StartType
+Test-WSMan localhost
+
+
+Get-Command -Module MSFT_AccountPolicy
+
+
+Install-Module AuditPolicyDsc -RequiredVersion 1.4.0.0 -Scope AllUsers -Force
+
+Install-Module NetworkingDsc -RequiredVersion 9.1.0 -Scope AllUsers -Force
+
+Install-Module PSDscResources -RequiredVersion 2.12.0.0 -Scope AllUsers -Force
+
+Install-Module GPRegistryPolicyDsc -RequiredVersion 1.3.1 -Scope AllUsers -Force
+
+Install-Module ComputerManagementDsc -RequiredVersion 10.0.0 -Scope AllUsers -Force
+
+
+Get-Module -ListAvailable -Name @(
+    'SecurityPolicyDsc'
+    'AuditPolicyDsc'
+    'NetworkingDsc'
+    'PSDscResources'
+    'GPRegistryPolicyDsc'
+    'ComputerManagementDsc'
+) | Select-Object Name, Version, ModuleBase
+
+
+C:\Program Files\WindowsPowerShell\Modules\
+
+
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+
+Install-PackageProvider -Name NuGet -Force
+
+
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+Search for latest stable version:
+
+Find-Module -Name AuditPolicyDsc -Repository PSGallery
+
+Search for newest version, including prereleases:
+
+Find-Module -Name AuditPolicyDsc -Repository PSGallery -AllowPrerelease
+
+Search all available versions:
+
+Find-Module -Name AuditPolicyDsc -Repository PSGallery -AllVersions -AllowPrerelease
+
+Official Sources:
+
+PowerShell Gallery:
+https://www.powershellgallery.com/packages/AuditPolicyDsc
+
+GitHub Source Code:
+https://github.com/dsccommunity/AuditPolicyDsc
+
+GitHub Releases:
+https://github.com/dsccommunity/AuditPolicyDsc/releases
+
+Recommended Stable Version: 1.4.0.0
+
+Installation Command:
+
+Install-Module AuditPolicyDsc -RequiredVersion 1.4.0.0 -Repository PSGallery -Scope AllUsers -Force
+
+Notes: Mature release. Validate compatibility with newer Windows client and server operating systems before production deployment.
+
+NetworkingDsc
+
+Purpose: Manage Windows networking, firewall rules, DNS settings, network adapters, IP addresses, and related networking configurations.
+
+Search for latest stable version:
+
+Find-Module -Name NetworkingDsc -Repository PSGallery
+
+Search for newest version, including prereleases:
+
+Find-Module -Name NetworkingDsc -Repository PSGallery -AllowPrerelease
+
+Search all available versions:
+
+Find-Module -Name NetworkingDsc -Repository PSGallery -AllVersions -AllowPrerelease
+
+Official Sources:
+
+PowerShell Gallery:
+https://www.powershellgallery.com/packages/NetworkingDsc
+
+GitHub Source Code:
+https://github.com/dsccommunity/NetworkingDsc
+
+GitHub Releases:
+https://github.com/dsccommunity/NetworkingDsc/releases
+
+Recommended Stable Version: 9.1.0
+
+Installation Command:
+
+Install-Module NetworkingDsc -RequiredVersion 9.1.0 -Repository PSGallery -Scope AllUsers -Force
+
+Notes: Prefer the stable release over preview versions for production networking and firewall configurations. Review the changelog before upgrading.
+
+PSDscResources
+
+Purpose: Provide core Microsoft DSC resources for managing Windows operating system configurations, including services, registry settings, files, packages, and Windows features.
+
+Search for latest stable version:
+
+Find-Module -Name PSDscResources -Repository PSGallery
+
+Search for newest version, including prereleases:
+
+Find-Module -Name PSDscResources -Repository PSGallery -AllowPrerelease
+
+Search all available versions:
+
+Find-Module -Name PSDscResources -Repository PSGallery -AllVersions -AllowPrerelease
+
+Official Sources:
+
+PowerShell Gallery:
+https://www.powershellgallery.com/packages/PSDscResources
+
+Microsoft GitHub Source Code:
+https://github.com/PowerShell/PSDscResources
+
+GitHub Releases:
+https://github.com/PowerShell/PSDscResources/releases
+
+Microsoft Learn Documentation:
+https://learn.microsoft.com/en-us/powershell/dsc/reference/psdscresources/overview?view=dsc-2.0
+
+Recommended Stable Version: 2.12.0.0
+
+Installation Command:
+
+Install-Module PSDscResources -RequiredVersion 2.12.0.0 -Repository PSGallery -Scope AllUsers -Force
+
+Notes: Requires Windows Management Framework 5.1. Validate compatibility with the intended DSC execution environment.
+
+GPRegistryPolicyDsc
+
+Purpose: Manage registry-based local Group Policy settings, including settings commonly required by Windows security baselines and STIGs.
+
+Search for latest stable version:
+
+Find-Module -Name GPRegistryPolicyDsc -Repository PSGallery
+
+Search for newest version, including prereleases:
+
+Find-Module -Name GPRegistryPolicyDsc -Repository PSGallery -AllowPrerelease
+
+Search all available versions:
+
+Find-Module -Name GPRegistryPolicyDsc -Repository PSGallery -AllVersions -AllowPrerelease
+
+Official Sources:
+
+PowerShell Gallery:
+https://www.powershellgallery.com/packages/GPRegistryPolicyDsc
+
+GitHub Source Code:
+https://github.com/dsccommunity/GPRegistryPolicyDsc
+
+GitHub Releases:
+https://github.com/dsccommunity/GPRegistryPolicyDsc/releases
+
+Recommended Stable Version: 1.3.1
+
+Installation Command:
+
+Install-Module GPRegistryPolicyDsc -RequiredVersion 1.3.1 -Repository PSGallery -Scope AllUsers -Force
+
+Notes: Version 1.3.1 includes a correction to REG_MULTI_SZ double-null termination handling. Consider domain Group Policy precedence when applying local policy configurations.
+
+ComputerManagementDsc
+
+Purpose: Manage Windows operating system settings, computer configuration, scheduled tasks, event logs, time zones, power plans, and other system management functions.
+
+Search for latest stable version:
+
+Find-Module -Name ComputerManagementDsc -Repository PSGallery
+
+Search for newest version, including prereleases:
+
+Find-Module -Name ComputerManagementDsc -Repository PSGallery -AllowPrerelease
+
+Search all available versions:
+
+Find-Module -Name ComputerManagementDsc -Repository PSGallery -AllVersions -AllowPrerelease
+
+Official Sources:
+
+PowerShell Gallery:
+https://www.powershellgallery.com/packages/ComputerManagementDsc
+
+GitHub Source Code:
+https://github.com/dsccommunity/ComputerManagementDsc
+
+GitHub Releases:
+https://github.com/dsccommunity/ComputerManagementDsc/releases
+
+Recommended Stable Version: 10.0.0
+
+Installation Command:
+
+Install-Module ComputerManagementDsc -RequiredVersion 10.0.0 -Repository PSGallery -Scope AllUsers -Force
+
+Search All Modules for Latest Stable Versions
+
+Find-Module -Name AuditPolicyDsc -Repository PSGallery
+Find-Module -Name NetworkingDsc -Repository PSGallery
+Find-Module -Name PSDscResources -Repository PSGallery
+Find-Module -Name GPRegistryPolicyDsc -Repository PSGallery
+Find-Module -Name ComputerManagementDsc -Repository PSGallery
+
+Search All Modules for Latest Versions Including Previews
+
+Find-Module -Name AuditPolicyDsc -Repository PSGallery -AllowPrerelease
+Find-Module -Name NetworkingDsc -Repository PSGallery -AllowPrerelease
+Find-Module -Name PSDscResources -Repository PSGallery -AllowPrerelease
+Find-Module -Name GPRegistryPolicyDsc -Repository PSGallery -AllowPrerelease
+Find-Module -Name ComputerManagementDsc -Repository PSGallery -AllowPrerelease
+
+
+
+
+=================================================================================================================================================================================
+
+
+Get-ExecutionPolicy -List
+
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Undefined -Force
+
+
+
+=================================================================================================================================================================================
 
 
 
