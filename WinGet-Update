@@ -311,8 +311,6 @@ https://www.dell.com/support/home/en-us?app=drivers
 https://www.dell.com/support/product-details/en-us/product/optiplex-5070-micro/drivers
 
 
-
-
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 winget show Dell.CommandUpdate.Universal
@@ -396,6 +394,19 @@ Get-ChildItem -Path "C:\Program Files\Dell","C:\Program Files (x86)\Dell" -Filte
 & "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /scan
 
 & "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /applyUpdates -reboot=disable
+
+
+Get-Service -Name DellClientManagementService
+
+Set-Service -Name DellClientManagementService -StartupType Automatic
+Restart-Service -Name DellClientManagementService -Force
+sc.exe qc DellClientManagementService
+Stop-Service -Name DellClientManagementService -Force
+
+
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /scan
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /applyUpdates
+
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------
 
