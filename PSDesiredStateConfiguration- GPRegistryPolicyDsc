@@ -539,8 +539,239 @@ Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Cryptography\Wintrust\Conf
 
 -----------------------------------------------------------------------------------------------------------------------------------------
 
+18.4.4 Ensure 'Enable Structured Exception Handling Overwrite Protection (SEHOP)' is set to 'Enabled'
+
+HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel:DisableExceptionChainValidation
 
 
+# Enable Structured Exception Handling Overwrite Protection (SEHOP) - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Control\Session Manager\kernel'; ValueName='DisableExceptionChainValidation'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\kernel' -Name 'DisableExceptionChainValidation'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+18.4.5 Ensure 'NetBT NodeType configuration' is set to 'Enabled:P-node
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\NetBT\Parameters:NodeType
+
+
+# Configure NetBIOS Node Type - P-node (2)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\NetBT\Parameters'; ValueName='NodeType'; ValueData=@('2'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters' -Name 'NodeType'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+18.4.6 Ensure 'WDigest Authentication' is set to 'Disabled'
+
+
+HKLM\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest:UseLogonCredential
+
+
+# WDigest Authentication - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest'; ValueName='UseLogonCredential'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\WDigest' -Name 'UseLogonCredential'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.5.1 Ensure 'MSS: (AutoAdminLogon) Enable Automatic Logon' is set to 'Disabled'
+
+HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon:AutoAdminLogon
+
+
+# AutoAdminLogon - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon'; ValueName='AutoAdminLogon'; ValueData=@('0'); ValueType='String'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -Name 'AutoAdminLogon'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.5.2 Ensure 'MSS: (DisableIPSourceRouting IPv6) IP source routing protection level' is set to 'Enabled: Highest protection, source routing is completely disabled'
+
+
+# IPv6 Source Routing - Highest Protection (Source Routing Completely Disabled)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters'; ValueName='DisableIPSourceRouting'; ValueData=@('2'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip6\Parameters' -Name 'DisableIPSourceRouting'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+18.5.3 Ensure 'MSS: (DisableIPSourceRouting) IP source routing protection level' is set to 'Enabled: Highest protection, source routing is completely disabled'
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters:DisableIPSourceRouting
+
+
+# IPv4 Source Routing - Highest Protection (Source Routing Completely Disabled)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\Tcpip\Parameters'; ValueName='DisableIPSourceRouting'; ValueData=@('2'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -Name 'DisableIPSourceRouting'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.5.4 Ensure 'MSS: (DisableSavePassword) Prevent the dial-up password from being saved' is set to 'Enabled'
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\RasMan\Parameters:DisableSavePassword
+
+
+# Prevent Saving Dial-Up Networking Passwords - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\RasMan\Parameters'; ValueName='DisableSavePassword'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\RasMan\Parameters' -Name 'DisableSavePassword'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.5.5 Ensure 'MSS: (EnableICMPRedirect) Allow ICMP redirects to override OSPF generated routes' is set to 'Disabled' 
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters:EnableICMPRedirect
+
+
+# Allow ICMP Redirects to Override OSPF Generated Routes - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\Tcpip\Parameters'; ValueName='EnableICMPRedirect'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -Name 'EnableICMPRedirect'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.5.6 Ensure 'MSS: (KeepAliveTime) How often keep-alive packets are sent in milliseconds' is set to 'Enabled: 300,000 or 5 minutes'
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters:KeepAliveTime
+
+
+# Configure TCP Keep Alive Time - Enabled (300,000 milliseconds)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\Tcpip\Parameters'; ValueName='KeepAliveTime'; ValueData=@('300000'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -Name 'KeepAliveTime'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.5.7 Ensure 'MSS: (NoNameReleaseOnDemand) Allow the computer to ignore NetBIOS name release requests except from WINS servers' is set to 'Enabled' 
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\NetBT\Parameters:NoNameReleaseOnDemand
+
+
+# Allow the Computer to Ignore NetBIOS Name Release Requests Except from WINS Servers - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\NetBT\Parameters'; ValueName='NoNameReleaseOnDemand'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters' -Name 'NoNameReleaseOnDemand'
+
+
+
+# Disable NetBIOS Over TCP/IP - All Existing Interfaces
+Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' | ForEach-Object { Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key="SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\$($_.PSChildName)"; ValueName='NetbiosOptions'; ValueData=@('2'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'} }
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces' | Get-ItemProperty -Name NetbiosOptions | Select-Object PSChildName, NetbiosOptions
+
+
+# Block Inbound NetBIOS - TCP
+New-NetFirewallRule -DisplayName 'Block Inbound NetBIOS TCP' -Direction Inbound -Protocol TCP -LocalPort 137,139 -Action Block -Profile Any
+
+# Block Inbound NetBIOS - UDP
+New-NetFirewallRule -DisplayName 'Block Inbound NetBIOS UDP' -Direction Inbound -Protocol UDP -LocalPort 137,138 -Action Block -Profile Any
+
+Get-NetFirewallRule -DisplayName 'Block Inbound NetBIOS*' | Format-Table DisplayName, Enabled, Profile, Direction, Action
+
+
+Get-CimInstance Win32_NetworkAdapterConfiguration | Where-Object {$_.IPEnabled} | Select-Object Description, TcpipNetbiosOptions
+
+
+# Disable NetBIOS Over TCP/IP - All IP-Enabled Adapters
+Get-CimInstance Win32_NetworkAdapterConfiguration | Where-Object {$_.IPEnabled} | Invoke-CimMethod -MethodName SetTcpipNetbios -Arguments @{TcpipNetbiosOptions=[uint32]2}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-CimInstance Win32_NetworkAdapterConfiguration | Where-Object {$_.IPEnabled} | Select-Object Description, TcpipNetbiosOptions
+
+Get-CimInstance Win32_NetworkAdapterConfiguration | Where-Object {$_.IPEnabled} | Select-Object Description, TcpipNetbiosOptions | Format-Table -AutoSize
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.5.8 Ensure 'MSS: (PerformRouterDiscovery) Allow IRDP to detect and configure Default Gateway addresses' is set to 'Disabled'
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters:PerformRouterDiscovery
+
+
+# Perform IPv4 Router Discovery - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\Tcpip\Parameters'; ValueName='PerformRouterDiscovery'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -Name 'PerformRouterDiscovery'
+
+-----------------------------------------------------------------------------------------------------------------------------------------
 
 
 
