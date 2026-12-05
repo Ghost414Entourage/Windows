@@ -405,4 +405,26 @@ Get-NetFirewallProfile -PolicyStore ActiveStore -Name Public | Select-Object Nam
 
 -----------------------------------------------------------------------------------------------------------------------------------------
 
+18.1.1.1 Ensure 'Prevent enabling lock screen camera' is set to 'Enabled' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\Personalization:NoLockScreenCamera
+
+
+# Prevent Enabling Lock Screen Camera - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\Personalization'; ValueName='NoLockScreenCamera'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Personalization' -Name 'NoLockScreenCamera'
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
 
