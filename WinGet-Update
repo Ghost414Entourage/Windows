@@ -248,6 +248,7 @@ winget uninstall --id "ARP\Machine\X64\{22221111-1111-1111-1111-111111111111}"
 
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
+Rename-Item -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb' -NewName 'Microsoft.Windows.ApplicationCompatibilityFixDatabase.sdb'
 
 reg export "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb" "$env:USERPROFILE\AppCompat-Backup.reg" /y
 
