@@ -850,6 +850,218 @@ Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Eventlog\Se
 -----------------------------------------------------------------------------------------------------------------------------------------
 
 
+18.6.4.1 Ensure 'Configure multicast DNS (mDNS) protocol' is set to 'Disabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient:EnableMDNS
+
+
+# Enable Multicast DNS (mDNS) - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\DNSClient'; ValueName='EnableMDNS'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' -Name 'EnableMDNS'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.4.2 Ensure 'Turn off default IPv6 DNS Servers' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient:DisableIPv6DefaultDnsServers
+
+
+# Disable IPv6 Default DNS Servers - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\DNSClient'; ValueName='DisableIPv6DefaultDnsServers'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient' -Name 'DisableIPv6DefaultDnsServers'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.5.1 Ensure 'Enable Font Providers' is set to 'Disabled'
+
+
+# Enable Font Providers - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\System'; ValueName='EnableFontProviders'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\System' -Name 'EnableFontProviders'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.7.1 Ensure 'Audit client does not support encryption' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanServer:AuditClientDoesNotSupportEncryption
+
+
+# Audit SMB Clients That Do Not Support Encryption - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanServer'; ValueName='AuditClientDoesNotSupportEncryption'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanServer' -Name 'AuditClientDoesNotSupportEncryption'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.7.2 Ensure 'Audit client does not support signing' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanServer:AuditClientDoesNotSupportSigning
+
+
+# Audit SMB Clients That Do Not Support Signing - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanServer'; ValueName='AuditClientDoesNotSupportSigning'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanServer' -Name 'AuditClientDoesNotSupportSigning'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.7.3 Ensure 'Audit insecure guest logon' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanServer:AuditInsecureGuestLogon
+
+
+# Audit Insecure Guest Logons - Enabled (SMB Server)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanServer'; ValueName='AuditInsecureGuestLogon'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanServer' -Name 'AuditInsecureGuestLogon'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.7.4 Ensure 'Enable authentication rate limiter' is set to 'Enabled' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanServer:EnableAuthRateLimiter
+
+
+# Enable SMB Authentication Rate Limiter - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanServer'; ValueName='EnableAuthRateLimiter'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanServer' -Name 'EnableAuthRateLimiter'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.7.5 Ensure 'Enable remote mailslots' is set to 'Disabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\Bowser:EnableMailslots
+
+
+# Enable Remote Mailslots - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\Bowser'; ValueName='EnableMailslots'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Bowser' -Name 'EnableMailslots'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.7.6 Ensure 'Mandate the minimum version of SMB' is set to 'Enabled: 3.1.1'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanServer:MinSmb2Dialect
+
+
+# Configure Minimum SMB Protocol Version - Enabled (SMB 3.1.1)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanServer'; ValueName='MinSmb2Dialect'; ValueData=@('785'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanServer' -Name 'MinSmb2Dialect'
+
+
+
+# Disable SMB v1 Server
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters'; ValueName='SMB1'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Disable SMB v2 and v3 Server
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters'; ValueName='SMB2'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Disable SMB Server Service
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\LanmanServer'; ValueName='Start'; ValueData=@('4'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Disable SMB Client Service
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\LanmanWorkstation'; ValueName='Start'; ValueData=@('4'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters' | Select-Object SMB1, SMB2
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer' -Name 'Start'
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation' -Name 'Start'
+
+
+# Remove SMB v1 Windows Feature
+Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart
+
+# Verify SMB v1 Windows Feature
+Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol
+
+
+# Block Inbound SMB - TCP
+New-NetFirewallRule -DisplayName 'Block Inbound SMB TCP' -Direction Inbound -Protocol TCP -LocalPort 139,445 -Action Block -Profile Any
+
+# Block Outbound SMB - TCP
+New-NetFirewallRule -DisplayName 'Block Outbound SMB TCP' -Direction Outbound -Protocol TCP -RemotePort 139,445 -Action Block -Profile Any
+
+# Block Inbound NetBIOS - UDP
+New-NetFirewallRule -DisplayName 'Block Inbound SMB NetBIOS UDP' -Direction Inbound -Protocol UDP -LocalPort 137,138 -Action Block -Profile Any
+
+# Block Outbound NetBIOS - UDP
+New-NetFirewallRule -DisplayName 'Block Outbound SMB NetBIOS UDP' -Direction Outbound -Protocol UDP -RemotePort 137,138 -Action Block -Profile Any
+
+
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
 
 
 
