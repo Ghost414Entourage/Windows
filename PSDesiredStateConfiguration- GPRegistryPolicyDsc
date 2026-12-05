@@ -16,6 +16,12 @@ Resolve-DnsName storeedgefd.dsx.mp.microsoft.com
 Resolve-DnsName cdn.winget.microsoft.com
 
 
+gpedit.msc
+
+
+regedit.exe
+
+
 -----------------------------------------------------------------------------------------------------------------------------------------
 
 winget install --id Microsoft.PowerShell --exact --source winget --force
