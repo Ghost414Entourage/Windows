@@ -774,7 +774,80 @@ Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Param
 -----------------------------------------------------------------------------------------------------------------------------------------
 
 
+18.5.9 Ensure 'MSS: (SafeDllSearchMode) Enable Safe DLL search mode' is set to 'Enabled'
 
+
+HKLM\SYSTEM\CurrentControlSet\Control\Session Manager:SafeDllSearchMode
+
+
+# Enable Safe DLL Search Mode - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Control\Session Manager'; ValueName='SafeDllSearchMode'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager' -Name 'SafeDllSearchMode'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.5.10 Ensure 'MSS: (TcpMaxDataRetransmissions IPv6) How many times unacknowledged data is retransmitted' is set to 'Enabled: 3'
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\TCPIP6\Parameters:TcpMaxDataRetransmissions
+
+
+# IPv6 TCP Max Data Retransmissions - Enabled (3)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\TCPIP6\Parameters'; ValueName='TcpMaxDataRetransmissions'; ValueData=@('3'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\TCPIP6\Parameters' -Name 'TcpMaxDataRetransmissions'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.5.11 Ensure 'MSS: (TcpMaxDataRetransmissions) How many times unacknowledged data is retransmitted' is set to 'Enabled: 3'
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters:TcpMaxDataRetransmissions
+
+
+# IPv4 TCP Max Data Retransmissions - Enabled (3)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\Tcpip\Parameters'; ValueName='TcpMaxDataRetransmissions'; ValueData=@('3'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' -Name 'TcpMaxDataRetransmissions'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.5.12 Ensure 'MSS: (WarningLevel) Percentage threshold for the security event log at which the system will generate a warning' is set to 'Enabled: 90% or less'
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\Eventlog\Security:WarningLevel
+
+
+# Security Event Log Warning Level - Enabled (90%)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\Eventlog\Security'; ValueName='WarningLevel'; ValueData=@('90'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\Eventlog\Security' -Name 'WarningLevel'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
 
 
 
