@@ -1060,11 +1060,783 @@ New-NetFirewallRule -DisplayName 'Block Outbound SMB NetBIOS UDP' -Direction Out
 
 
 
+# Block Inbound SMB and NetBIOS - TCP
+New-NetFirewallRule -DisplayName 'Block Inbound SMB and NetBIOS TCP' -Direction Inbound -Protocol TCP -LocalPort 137,138,139,445 -Action Block -Profile Any
+
+# Block Inbound SMB and NetBIOS - UDP
+New-NetFirewallRule -DisplayName 'Block Inbound SMB and NetBIOS UDP' -Direction Inbound -Protocol UDP -LocalPort 137,138,139,445 -Action Block -Profile Any
+
+# Block Outbound SMB and NetBIOS - TCP
+New-NetFirewallRule -DisplayName 'Block Outbound SMB and NetBIOS TCP' -Direction Outbound -Protocol TCP -RemotePort 137,138,139,445 -Action Block -Profile Any
+
+# Block Outbound SMB and NetBIOS - UDP
+New-NetFirewallRule -DisplayName 'Block Outbound SMB and NetBIOS UDP' -Direction Outbound -Protocol UDP -RemotePort 137,138,139,445 -Action Block -Profile Any
+
+# Verify Firewall Rules
+Get-NetFirewallRule -DisplayName 'Block*SMB and NetBIOS*' | Format-Table DisplayName, Enabled, Profile, Direction, Action
+
+# Verify Firewall Ports and Protocols
+Get-NetFirewallRule -DisplayName 'Block*SMB and NetBIOS*' | Get-NetFirewallPortFilter | Format-Table Protocol, LocalPort, RemotePort
+
+
+# Verify SMB Protocol Configuration
+Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters' | Select-Object SMB1, SMB2
+
+# Verify SMB Services
+Get-Service -Name LanmanServer,LanmanWorkstation | Select-Object Name, Status, StartType
+
+# Verify SMB Firewall Rules
+Get-NetFirewallRule -DisplayName 'Block*SMB*' | Format-Table DisplayName, Enabled, Profile, Direction, Action
+
+# Verify SMB Listening Ports
+Get-NetTCPConnection -LocalPort 139,445 -State Listen -ErrorAction SilentlyContinue
+
+
 
 -----------------------------------------------------------------------------------------------------------------------------------------
 
 
+18.6.7.7 Ensure 'Set authentication rate limiter delay (milliseconds)' is set to 'Enabled: 2000' or more 
 
 
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanServer:InvalidAuthenticationDelayTimeInMs
+
+
+# SMB Invalid Authentication Delay Time - Enabled (2000 milliseconds)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanServer'; ValueName='InvalidAuthenticationDelayTimeInMs'; ValueData=@('2000'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanServer' -Name 'InvalidAuthenticationDelayTimeInMs'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.8.1 Ensure 'Audit insecure guest logon' is set to 'Enabled' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation:AuditInsecureGuestLogon
+
+
+# Audit Insecure Guest Logons - Enabled (SMB Client)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation'; ValueName='AuditInsecureGuestLogon'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation' -Name 'AuditInsecureGuestLogon'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.8.2 Ensure 'Audit server does not support encryption' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation:AuditServerDoesNotSupportEncryption
+
+
+# Audit SMB Servers That Do Not Support Encryption - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation'; ValueName='AuditServerDoesNotSupportEncryption'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation' -Name 'AuditServerDoesNotSupportEncryption'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.8.3 Ensure 'Audit server does not support signing' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation:AuditServerDoesNotSupportSigning
+
+
+# Audit SMB Servers That Do Not Support Signing - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation'; ValueName='AuditServerDoesNotSupportSigning'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation' -Name 'AuditServerDoesNotSupportSigning'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.8.4 Ensure 'Enable insecure guest logons' is set to 'Disabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation:AllowInsecureGuestAuth
+
+
+# Enable Insecure Guest Logons - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation'; ValueName='AllowInsecureGuestAuth'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation' -Name 'AllowInsecureGuestAuth'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.8.5 Ensure 'Enable remote mailslots' is set to 'Disabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\NetworkProvider:EnableMailslots
+
+
+
+# Enable Remote Mailslots - Disabled (SMB Client)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\NetworkProvider'; ValueName='EnableMailslots'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\NetworkProvider' -Name 'EnableMailslots'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.8.6 Ensure 'Mandate the minimum version of SMB' is set to 'Enabled: 3.1.1'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation:MinSmb2Dialect
+
+
+# Configure Minimum SMB Client Protocol Version - Enabled (SMB 3.1.1)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation'; ValueName='MinSmb2Dialect'; ValueData=@('785'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation' -Name 'MinSmb2Dialect'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.8.7 Ensure 'Require Encryption' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation:RequireEncryption
+
+
+# Require SMB Client Encryption - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation'; ValueName='RequireEncryption'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LanmanWorkstation' -Name 'RequireEncryption'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.9.1 Ensure 'Turn on Mapper I/O (LLTDIO) driver' is set to 'Disabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD:AllowLLTDIOOnDomain
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD:AllowLLTDIOOnPublicNet
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD:EnableLLTDIO
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD:ProhibitLLTDIOOnPrivateNet
+
+
+
+# Turn On Mapper I/O (LLTDIO) Driver - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LLTD'; ValueName='AllowLLTDIOOnDomain'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LLTD'; ValueName='AllowLLTDIOOnPublicNet'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LLTD'; ValueName='EnableLLTDIO'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LLTD'; ValueName='ProhibitLLTDIOOnPrivateNet'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LLTD' | Select-Object AllowLLTDIOOnDomain, AllowLLTDIOOnPublicNet, EnableLLTDIO, ProhibitLLTDIOOnPrivateNet | Format-List
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.9.2 Ensure 'Turn on Responder (RSPNDR) driver' is set to 'Disabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD:AllowRspndrOnDomain
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD:AllowRspndrOnPublicNet
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD:EnableRspndr
+HKLM\SOFTWARE\Policies\Microsoft\Windows\LLTD:ProhibitRspndrOnPrivateNet
+
+
+
+# Turn On Responder (RSPNDR) Driver - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LLTD'; ValueName='AllowRspndrOnDomain'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LLTD'; ValueName='AllowRspndrOnPublicNet'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LLTD'; ValueName='EnableRspndr'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\LLTD'; ValueName='ProhibitRspndrOnPrivateNet'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\LLTD' | Select-Object AllowRspndrOnDomain, AllowRspndrOnPublicNet, EnableRspndr, ProhibitRspndrOnPrivateNet | Format-List
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.10.2 Ensure 'Turn off Microsoft Peer-to-Peer Networking Services' is set to 'Enabled' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Peernet:Disabled
+
+
+
+# Turn Off Microsoft Peer-to-Peer Networking Services - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Peernet'; ValueName='Disabled'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Peernet' -Name 'Disabled'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.11.2 Ensure 'Prohibit installation and configuration of Network Bridge on your DNS domain network' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\Network Connections:NC_AllowNetBridge_NLA
+
+
+# Prohibit Installation and Configuration of Network Bridge on Your DNS Domain Network - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\Network Connections'; ValueName='NC_AllowNetBridge_NLA'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Network Connections' -Name 'NC_AllowNetBridge_NLA'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.11.3 Ensure 'Prohibit use of Internet Connection Sharing on your DNS domain network' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\Network Connections:NC_ShowSharedAccessUI
+
+
+# Prohibit Use of Internet Connection Sharing on Your DNS Domain Network - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\Network Connections'; ValueName='NC_ShowSharedAccessUI'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Network Connections' -Name 'NC_ShowSharedAccessUI'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.14.1 Ensure 'Hardened UNC Paths' is set to 'Enabled, with "Require Mutual Authentication", "Require Integrity", and "Require Privacy" set for all NETLOGON and SYSVOL shares'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\NetworkProvider\HardenedPaths:\\*\NETLOGON
+HKLM\SOFTWARE\Policies\Microsoft\Windows\NetworkProvider\HardenedPaths:\\*\SYSVOL
+
+
+
+# Hardened UNC Paths - Enabled (Mutual Authentication, Integrity, and Privacy)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\NetworkProvider\HardenedPaths'; ValueName='\\*\NETLOGON'; ValueData=@('RequireMutualAuthentication=1, RequireIntegrity=1, RequirePrivacy=1'); ValueType='String'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\NetworkProvider\HardenedPaths'; ValueName='\\*\SYSVOL'; ValueData=@('RequireMutualAuthentication=1, RequireIntegrity=1, RequirePrivacy=1'); ValueType='String'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\NetworkProvider\HardenedPaths' -Name '\\*\NETLOGON'
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\NetworkProvider\HardenedPaths' -Name '\\*\SYSVOL'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.19.2.1 Disable IPv6 (Ensure TCPIP6 Parameter 'DisabledComponents' is set to '0xff (255)') 
+
+
+HKLM\SYSTEM\CurrentControlSet\Services\TCPIP6\Parameters:DisabledComponents
+
+
+# Disable IPv6 Components - Enabled (255 / 0xFF)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Services\TCPIP6\Parameters'; ValueName='DisabledComponents'; ValueData=@('255'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\TCPIP6\Parameters' -Name 'DisabledComponents'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.20.1 Ensure 'Configuration of wireless settings using Windows Connect Now' is set to 'Disabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars:EnableRegistrars
+HKLM\SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars:DisableUPnPRegistrar
+HKLM\SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars:DisableInBand802DOT11Registrar
+HKLM\SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars:DisableFlashConfigRegistrar
+HKLM\SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars:DisableWPDRegistrar
+
+
+
+# Configure Windows Connect Now (WCN) Registrars - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars'; ValueName='EnableRegistrars'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars'; ValueName='DisableUPnPRegistrar'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars'; ValueName='DisableInBand802DOT11Registrar'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars'; ValueName='DisableFlashConfigRegistrar'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars'; ValueName='DisableWPDRegistrar'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemProperty -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WCN\Registrars' | Select-Object EnableRegistrars, DisableUPnPRegistrar, DisableInBand802DOT11Registrar, DisableFlashConfigRegistrar, DisableWPDRegistrar | Format-List
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.20.2 Ensure 'Prohibit access of the Windows Connect Now wizards' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\WCN\UI:DisableWcnUi
+
+
+# Prohibit Access to Windows Connect Now Wizards - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\WCN\UI'; ValueName='DisableWcnUi'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WCN\UI' -Name 'DisableWcnUi'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.21.1 Ensure 'Minimize the number of simultaneous connections to the Internet or a Windows Domain' is set to 'Enabled: 3 = Prevent Wi-Fi when on Ethernet' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\WcmSvc\GroupPolicy:fMinimizeConnections
+
+
+# Minimize the Number of Simultaneous Connections to the Internet or a Windows Domain - Enabled (3 - Prevent Wi-Fi When on Ethernet)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\WcmSvc\GroupPolicy'; ValueName='fMinimizeConnections'; ValueData=@('3'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WcmSvc\GroupPolicy' -Name 'fMinimizeConnections'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.6.23.2.1 Ensure 'Allow Windows to automatically connect to suggested open hotspots, to networks shared by contacts, and to hotspots offering paid services' is set to 'Disabled'
+
+
+HKLM\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config:AutoConnectAllowedOEM
+
+
+# Allow Windows to Automatically Connect to Suggested Open Hotspots - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config'; ValueName='AutoConnectAllowedOEM'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\WcmSvc\wifinetworkmanager\config' -Name 'AutoConnectAllowedOEM'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.1 Ensure 'Allow Print Spooler to accept client connections' is set to 'Disabled'
+
+
+HKLM\Software\Policies\Microsoft\Windows NT\Printers:RegisterSpoolerRemoteRpcEndPoint
+
+
+# Allow Print Spooler to Accept Client Connections - Disabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers'; ValueName='RegisterSpoolerRemoteRpcEndPoint'; ValueData=@('2'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers' -Name 'RegisterSpoolerRemoteRpcEndPoint'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.2 Ensure 'Configure Redirection Guard' is set to 'Enabled: Redirection Guard Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers:RedirectionguardPolicy
+
+
+# Configure Redirection Guard - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers'; ValueName='RedirectionguardPolicy'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers' -Name 'RedirectionguardPolicy'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.3 Ensure 'Configure RPC connection settings: Protocol to use for outgoing RPC connections' is set to 'Enabled: RPC over TCP'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC:RpcUseNamedPipeProtocol
+
+
+# Configure RPC Connection Settings - RPC over TCP
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC'; ValueName='RpcUseNamedPipeProtocol'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC' -Name 'RpcUseNamedPipeProtocol'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.4 Ensure 'Configure RPC connection settings: Use authentication for outgoing RPC connections' is set to 'Enabled: Default' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC:RpcAuthentication
+
+
+# Configure RPC Connection Settings - RPC Authentication Enabled (Default)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC'; ValueName='RpcAuthentication'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC' -Name 'RpcAuthentication'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.5 Ensure 'Configure RPC listener settings: Protocols to allow for incoming RPC connections' is set to 'Enabled: RPC over TCP'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC:RpcProtocols
+
+
+# Configure RPC Listener Settings - Enabled (RPC over TCP)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC'; ValueName='RpcProtocols'; ValueData=@('5'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC' -Name 'RpcProtocols'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.6 Ensure 'Configure RPC listener settings: Authentication protocol to use for incoming RPC connections:' is set to 'Enabled: Negotiate' or higher
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC:ForceKerberosForRpc
+
+
+# Configure RPC Listener Authentication Protocol - Kerberos
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC'; ValueName='ForceKerberosForRpc'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC' -Name 'ForceKerberosForRpc'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.7 Ensure 'Configure RPC over TCP port' is set to 'Enabled: 0' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC:RpcTcpPort
+
+
+# Configure RPC Over TCP Port - Enabled (0 - Dynamic RPC Ports)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC'; ValueName='RpcTcpPort'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\RPC' -Name 'RpcTcpPort'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.8 Ensure 'Configure RPC packet level privacy setting for incoming connections' is set to 'Enabled'
+
+
+HKLM\SYSTEM\CurrentControlSet\Control\Print:RpcAuthnLevelPrivacyEnabled
+
+
+# Configure RPC Packet Level Privacy Setting for Incoming Connections - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SYSTEM\CurrentControlSet\Control\Print'; ValueName='RpcAuthnLevelPrivacyEnabled'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\Print' -Name 'RpcAuthnLevelPrivacyEnabled'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.9 Ensure 'Configure Windows protected print' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\WPP:WindowsProtectedPrintGroupPolicyState
+
+
+# Configure Windows Protected Print Mode - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\WPP'; ValueName='WindowsProtectedPrintGroupPolicyState'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\WPP' -Name 'WindowsProtectedPrintGroupPolicyState'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.10 Ensure 'Limits print driver installation to Administrators' isset to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint:RestrictDriverInstallationToAdministrators
+
+
+# Limit Print Driver Installation to Administrators - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint'; ValueName='RestrictDriverInstallationToAdministrators'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint' -Name 'RestrictDriverInstallationToAdministrators'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.11 Ensure 'Manage processing of Queue-specific files' is set to 'Enabled: Limit Queue-specific files to Color profiles' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers:CopyFilesPolicy
+
+
+# Manage Processing of Queue-Specific Files - Enabled (Limit Queue-Specific Files to Color Profiles)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers'; ValueName='CopyFilesPolicy'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers' -Name 'CopyFilesPolicy'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.12 Ensure 'Point and Print Restrictions: When installing drivers for a new connection' is set to 'Enabled: Show warning and elevation prompt'
+
+
+HKLM\Software\Policies\Microsoft\Windows NT\Printers\PointAndPrint:NoWarningNoElevationOnInstall
+
+
+# Point and Print Restrictions - Show Warning and Elevation Prompt When Installing Drivers
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint'; ValueName='NoWarningNoElevationOnInstall'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint' -Name 'NoWarningNoElevationOnInstall'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.13 Ensure 'Point and Print Restrictions: When updating drivers for an existing connection' is set to 'Enabled: Show warning and elevation prompt'
+
+
+HKLM\Software\Policies\Microsoft\Windows NT\Printers\PointAndPrint:UpdatePromptSettings
+
+
+# Point and Print Restrictions - Show Warning and Elevation Prompt When Updating Drivers
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint'; ValueName='UpdatePromptSettings'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\PointAndPrint' -Name 'UpdatePromptSettings'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.14 Ensure 'Require IPPS for IPP printers' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP:RequireIpps
+
+
+# Require IPPS for IPP Printers - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP'; ValueName='RequireIpps'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP' -Name 'RequireIpps'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.15 Ensure 'Set TLS/SSL security policy for IPP printers: Disallow invalid certificate authority' is set to 'Enabled: Checked'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP:SecurityFlagsBlockUnknownCA
+
+
+# Block IPPS Printers with Certificates from Unknown Certificate Authorities - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP'; ValueName='SecurityFlagsBlockUnknownCA'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP' -Name 'SecurityFlagsBlockUnknownCA'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.16 Ensure 'Set TLS/SSL security policy for IPP printers: Disallow non-server certificates' is set to 'Enabled: Checked' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP:SecurityFlagsBlockCertWrongUsage
+
+
+# Block IPPS Printers with Incorrect Certificate Usage - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP'; ValueName='SecurityFlagsBlockCertWrongUsage'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP' -Name 'SecurityFlagsBlockCertWrongUsage'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.17 Ensure 'Set TLS/SSL security policy for IPP printers: Disallow invalid certificate common name' is set to 'Enabled: Checked'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP:SecurityFlagsBlockCertCNInvalid
+
+
+# Block IPPS Printers with Invalid Certificate Common Names - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP'; ValueName='SecurityFlagsBlockCertCNInvalid'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP' -Name 'SecurityFlagsBlockCertCNInvalid'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.7.18 Ensure 'Set TLS/SSL security policy for IPP printers: Disallow invalid certificate date' is set to 'Enabled: Checked'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP:SecurityFlagsBlockCertDateInvalid
+
+
+# Block IPPS Printers with Invalid Certificate Dates - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP'; ValueName='SecurityFlagsBlockCertDateInvalid'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printers\IPP' -Name 'SecurityFlagsBlockCertDateInvalid'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
 
 
