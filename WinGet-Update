@@ -306,10 +306,6 @@ Get-ChildItem "C:\Sysinternals" -Filter "*.exe" | Select-Object
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-https://learn.microsoft.com/en-us/windows/apps/develop/launch/launch-store-app
-
-*****************************************************
-
 
 start ms-windows-store://pdp/?productid=9nblggh4nns1
 
