@@ -242,38 +242,17 @@ winget list | Select-String "Unknown"
 
 sdbinst.exe -u "C:\WINDOWS\AppPatch\CustomSDB\{22221111-1111-1111-1111-111111111111}.sdb"
 
-winget uninstall --id "ARP\Machine\X64\{22221111-1111-1111-1111-111111111111}"
-
-
-
-+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
-
 Rename-Item -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb' -NewName 'Microsoft.Windows.ApplicationCompatibilityFixDatabase.sdb'
 
 reg export "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb" "$env:USERPROFILE\AppCompat-Backup.reg" /y
 
 New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb' -Name 'DisplayVersion' -Value 'N/A' -PropertyType String -Force
 
-Set-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb' -Name 'DisplayVersion' -Value ''
 
-winget list --name "Microsoft Windows Application Compatibility Fix Database"
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-Get-Item "C:\WINDOWS\AppPatch\CustomSDB\{22221111-1111-1111-1111-111111111111}.sdb" | Format-List Name,Length,CreationTime,LastWriteTime
-
-Get-FileHash "C:\WINDOWS\AppPatch\CustomSDB\{22221111-1111-1111-1111-111111111111}.sdb" -Algorithm SHA256
-
-Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\Custom' | Get-ItemProperty | Format-List *
-
-Test-Path "C:\WINDOWS\AppPatch\CustomSDB\{22221111-1111-1111-1111-111111111111}.sdb"
-
-Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb' | Format-List *
-
-Get-ChildItem 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\AppCompatFlags\InstalledSDB' | Get-ItemProperty | Format-List *
 
 winget list --details
-
-explorer.exe /select,"C:\WINDOWS\AppPatch\CustomSDB\{22221111-1111-1111-1111-111111111111}.sdb"
-
 
 DISM.exe /Online /Cleanup-Image /RestoreHealth
 sfc.exe /scannow
@@ -287,22 +266,6 @@ Repair-WinGetPackageManager -Force -Latest
 winget --version
 
 winget show --id Microsoft.AppInstaller --exact --versions
-
-# List all versions, including prereleases
-(Invoke-RestMethod 'https://api.github.com/repos/microsoft/winget-cli/releases?per_page=100') | Select-Object @{Name='Version';Expression={$_.tag_name}},prerelease,published_at | Format-Table -AutoSize
-
-# List the 10 most recent versions
-(Invoke-RestMethod 'https://api.github.com/repos/microsoft/winget-cli/releases?per_page=10') | Select-Object tag_name,prerelease,published_at | Format-Table -AutoSize
-
-# List stable versions only
-(Invoke-RestMethod 'https://api.github.com/repos/microsoft/winget-cli/releases?per_page=100') | Where-Object { -not $_.prerelease } | Select-Object tag_name,published_at | Format-Table -AutoSize
-
-# List prerelease versions only
-(Invoke-RestMethod 'https://api.github.com/repos/microsoft/winget-cli/releases?per_page=100') | Where-Object prerelease | Select-Object tag_name,published_at | Format-Table -AutoSize
-
-
-
-
 
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------------
