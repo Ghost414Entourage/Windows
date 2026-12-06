@@ -2396,5 +2396,309 @@ foreach ($rule in $rules) {
 
 
 
+# ==========================================================
+# CIS Windows 11 Section 18 Hardening
+# ==========================================================
+
+# Automatic approval
+$AutoYes = $true
+
+# Read extracted CIS Section 18 audit recommendations
+$text = Get-Content ".\CIS_Section_18_Audit.txt" -Raw -Encoding UTF8
+
+# ==========================================================
+# Correct PDF extraction formatting
+# ==========================================================
+
+# Normalize Windows line endings
+$text = $text -replace "`r`n", "`n"
+
+# Correct wrapped registry value names
+$text = $text -replace 'EnableCertPaddingC\n[ \t]*heck', 'EnableCertPaddingCheck'
+
+$text = $text -replace 'InvalidAuthenticationDelayTim\n[ \t]*eInMs', 'InvalidAuthenticationDelayTimeInMs'
+
+$text = $text -replace 'DisableInBand802DOT11Regist\n[ \t]*rar', 'DisableInBand802DOT11Registrar'
+
+# Correct wrapped registry paths
+$text = $text -replace 'Session\n[ \t]*Manager\\kernel', 'Session Manager\kernel'
+
+# Correct wrapped REG_SZ data
+$text = $text -replace 'RequireIntegrity=1,[ \t]*\n[ \t]*RequirePrivacy=1', 'RequireIntegrity=1, RequirePrivacy=1'
+
+# ==========================================================
+# Registry data type mappings
+# ==========================================================
+
+$typeMap = @{
+    'REG_DWORD' = 'Dword'
+    'REG_SZ'    = 'String'
+    'REG_QWORD' = 'Qword'
+}
+
+# Split individual CIS recommendations
+$rules = $text -split '(?m)^={20,}[ \t]*$'
+
+# ==========================================================
+# Process each CIS recommendation
+# ==========================================================
+
+foreach ($rule in $rules) {
+
+    if ($rule -notmatch '^\s*18\.\d+') {
+        continue
+    }
+
+    Write-Host ""
+    Write-Host ("=" * 90) -ForegroundColor Cyan
+    Write-Host $rule.Trim() -ForegroundColor Cyan
+    Write-Host ("=" * 90) -ForegroundColor Cyan
+
+    # ======================================================
+    # Parse numeric and string registry requirements
+    # ======================================================
+
+    # Numeric registry requirements
+    $numericPattern = '(?im)(?<Type>REG_DWORD|REG_QWORD|REG_SZ)(?:\s+or\s+REG_SZ)?\s+value\s+of\s+(?<Data>\d+)(?:\s+(?<Comparison>or more|or greater|or higher|or less|or lower))?\s*\.[ \t\n]+(?<Locations>HKLM\\[^:\n]+:[^\n]+(?:\n[ \t]*HKLM\\[^:\n]+:[^\n]+)*)'
+
+    # Hardened UNC Paths string requirement
+    $stringPattern = '(?im)(?<Type>REG_SZ)\s+value\s+of\s+(?<Data>RequireMutualAuthentication=1,\s*RequireIntegrity=1,\s*RequirePrivacy=1)\s*\.[ \t\n]+(?<Locations>HKLM\\[^:\n]+:[^\n]+(?:\n[ \t]*HKLM\\[^:\n]+:[^\n]+)*)'
+
+    # Collect numeric and supported string requirements
+    $groups = @(
+        [regex]::Matches($rule, $numericPattern)
+        [regex]::Matches($rule, $stringPattern)
+    ) | Sort-Object Index
+
+    # Expand shared requirements into individual entries
+    $entries = @(
+        foreach ($group in $groups) {
+
+            $data = $group.Groups['Data'].Value.Trim()
+            $data = $data -replace '[ \t]*\n[ \t]*', ' '
+
+            $type = $typeMap[$group.Groups['Type'].Value]
+            $comparison = $group.Groups['Comparison'].Value
+
+            $locations = [regex]::Matches(
+                $group.Groups['Locations'].Value,
+                '(?im)^[ \t]*HKLM\\(?<Key>[^:\n]+):(?<Name>[^\n]+)$'
+            )
+
+            foreach ($location in $locations) {
+
+                [PSCustomObject]@{
+                    Key        = $location.Groups['Key'].Value.Trim()
+                    Name       = $location.Groups['Name'].Value.Trim()
+                    Data       = $data
+                    Type       = $type
+                    Comparison = $comparison
+                }
+            }
+        }
+    )
+
+    # Count all registry locations
+    $registryCount = [regex]::Matches(
+        $rule,
+        '(?im)^[ \t]*(?:HKLM|HKCU)\\'
+    ).Count
+
+    # Skip unsupported or incomplete registry matches
+    if (
+        $entries.Count -eq 0 -or
+        $entries.Count -ne $registryCount
+    ) {
+        Write-Host "Unsupported audit format. Skipping." -ForegroundColor Yellow
+        continue
+    }
+
+    # Reject unrecognized text directly following registry
+    # locations, including potentially wrapped value names.
+    $incomplete = $false
+
+    foreach ($group in $groups) {
+
+        $end = $group.Index + $group.Length
+        $remaining = $rule.Substring($end)
+
+        if ($remaining -match '^\n[ \t]*[a-zA-Z0-9_\\-]+\s*(?:\n|$)') {
+            $incomplete = $true
+            break
+        }
+    }
+
+    if ($incomplete) {
+        Write-Host "Possible wrapped registry location. Skipping." -ForegroundColor Yellow
+        continue
+    }
+
+    # ======================================================
+    # Display proposed registry policy settings
+    # ======================================================
+
+    foreach ($entry in $entries) {
+
+        Write-Host ""
+        Write-Host "Key         : $($entry.Key)"
+        Write-Host "ValueName   : $($entry.Name)"
+        Write-Host "ValueData   : $($entry.Data)"
+        Write-Host "ValueType   : $($entry.Type)"
+        Write-Host "TargetType  : ComputerConfiguration"
+        Write-Host "Ensure      : Present"
+
+        if ($entry.Comparison) {
+            Write-Host "Requirement : $($entry.Data) $($entry.Comparison)"
+        }
+        else {
+            Write-Host "Requirement : Exactly $($entry.Data)"
+        }
+    }
+
+    # ======================================================
+    # Automatic Yes or manual approval
+    # ======================================================
+
+    if ($AutoYes) {
+
+        $answer = 'yes'
+
+        Write-Host "`nApply this rule? (Yes/No): Auto Yes" -ForegroundColor Green
+
+    }
+    else {
+
+        do {
+            $answer = (Read-Host "`nApply this rule? (Yes/No)").Trim()
+        } until ($answer -match '^(yes|no|y|n)$')
+    }
+
+    # Skip recommendation when No is selected
+    if ($answer -match '^(no|n)$') {
+
+        Write-Host "Skipped." -ForegroundColor Yellow
+        continue
+    }
+
+    try {
+
+        # ==================================================
+        # COMMAND 1: Configure Local Group Policy
+        # ==================================================
+
+        foreach ($entry in $entries) {
+
+            Write-Host "`nConfiguring $($entry.Name)..." -ForegroundColor Cyan
+
+            Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{
+                Key        = $entry.Key
+                ValueName  = $entry.Name
+                ValueData  = @($entry.Data)
+                ValueType  = $entry.Type
+                TargetType = 'ComputerConfiguration'
+                Ensure     = 'Present'
+            } -ErrorAction Stop
+        }
+
+        # ==================================================
+        # COMMAND 2: Apply All Group Policies
+        # ==================================================
+
+        Write-Host "`nApplying Group Policy..." -ForegroundColor Cyan
+
+        gpupdate /force
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Group Policy update failed."
+        }
+
+        # ==================================================
+        # COMMAND 3: Verify Registry Values
+        # ==================================================
+
+        foreach ($entry in $entries) {
+
+            $path = "HKLM:\$($entry.Key)"
+
+            Write-Host "`nRegistry path : $path"
+            Write-Host "Value name    : $($entry.Name)"
+            Write-Host "Value type    : $($entry.Type)"
+            Write-Host "Expected value: $($entry.Data) $($entry.Comparison)"
+
+            $actual = Get-ItemPropertyValue `
+                -LiteralPath $path `
+                -Name $entry.Name `
+                -ErrorAction Stop
+
+            Write-Host "Actual value  : $actual"
+
+            # Verify returned registry data type
+            $typeCorrect = (
+                ($entry.Type -eq 'String' -and $actual -is [string]) -or
+                ($entry.Type -eq 'Dword' -and $actual -is [int]) -or
+                ($entry.Type -eq 'Qword' -and $actual -is [long])
+            )
+
+            # Verify exact, minimum or maximum requirement
+            $valueCorrect = $false
+
+            if ($typeCorrect) {
+
+                switch -Regex ($entry.Comparison) {
+
+                    '^(or more|or greater|or higher)$' {
+
+                        $valueCorrect = [decimal]$actual -ge [decimal]$entry.Data
+                        break
+                    }
+
+                    '^(or less|or lower)$' {
+
+                        $valueCorrect = [decimal]$actual -le [decimal]$entry.Data
+                        break
+                    }
+
+                    default {
+
+                        $valueCorrect = "$actual" -ceq "$($entry.Data)"
+                    }
+                }
+            }
+
+            if ($typeCorrect -and $valueCorrect) {
+
+                Write-Host "PASS" -ForegroundColor Green
+
+            }
+            else {
+
+                Write-Host "FAIL" -ForegroundColor Red
+            }
+        }
+    }
+    catch {
+
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    }
+}
+
+# ==========================================================
+# End of Section 18
+# ==========================================================
+
+Write-Host ""
+Write-Host ("=" * 90) -ForegroundColor Cyan
+Write-Host "CIS Section 18 processing completed." -ForegroundColor Cyan
+Write-Host ("=" * 90) -ForegroundColor Cyan
+
+
+
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
 
 
