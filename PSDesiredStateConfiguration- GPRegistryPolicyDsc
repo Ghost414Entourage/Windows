@@ -3694,4 +3694,940 @@ Write-Host ("=" * 90) -ForegroundColor Cyan
 
 
 
+# ==========================================================
+# CIS Windows 11 Section 18 Hardening
+# ==========================================================
 
+# Disable ANSI output formatting and progress messages
+$PSStyle.OutputRendering = 'PlainText'
+$ProgressPreference = 'SilentlyContinue'
+
+# Automatic approval
+$AutoYes = $true
+
+# Read extracted CIS Section 18 audit recommendations
+$text = Get-Content ".\CIS_Section_18_Audit.txt" -Raw -Encoding UTF8 -ErrorAction Stop
+
+# ==========================================================
+# Correct PDF extraction formatting
+# ==========================================================
+
+# Normalize Windows line endings
+$text = $text -replace "`r`n", "`n"
+$text = $text -replace "`r", "`n"
+
+# ==========================================================
+# Repair all known wrapped registry value names
+# ==========================================================
+
+$wrappedNames = @(
+    'EnableCertPaddingC|heck'
+    'InvalidAuthenticationDelayTim|eInMs'
+    'DisableInBand802DOT11Regist|rar'
+    'AuditClientDoesNotSupportEncr|yption'
+    'AuditClientDoesNotSupportSign|ing'
+    'AuditServerDoesNotSuppor|tEncryption'
+    'AuditServerDoesNotSuppor|tSigning'
+    'NoCloudAp|plicationNotification'
+    'ProcessCreatio|nIncludeCmdLine_Enabled'
+    'A|llowEncryptionOracle'
+    'EnableVirtualizationBasedSecur|ity'
+    'RequirePlatformSecurityFeature|s'
+    'HypervisorEnforcedCodeIntegrit|y'
+    'ConfigureKernelShadowStacksLau|nch'
+    'DenyDeviceClass|es'
+    'DenyDeviceClass|esRetroactive'
+    'PreventHandwriting|ErrorReports'
+    'NoOnlinePrintsWiza|rd'
+    'BlockUserFromShowingAccountDetailsO|nSignin'
+    'Disable|QueryRemoteServer'
+    'Allow|SharedLocalAppData'
+    'DisablePerUserUnsignedPackagesByDefau|lt'
+    'LetAppsActivateWithVoiceAboveLo|ck'
+    'BlockHostedAppAccess|WinRT'
+    'DisableConsumerAccountStateCo|ntent'
+    'DisableWindowsConsumerFeature|s'
+    'EnumerateAdministrat|ors'
+    'DoNotShowFeedbackNotificati|ons'
+    'LimitDiagnosticLogCollectio|n'
+    'EnableLocalArchiveMalwareScan|Override'
+    'EnableBypassCertificatePinnin|gForMicrosoftStore'
+    'EnableWindowsPackageManagerCo|mmandLineInterfaces'
+    'PreXPSP2ShellProto|colBehavior'
+    'EnableESSwithSupportedP|eripherals'
+    'AllowSuggestedAppsInWindowsInk|Workspace'
+    'DisableAutomaticRest|artSignOn'
+    'EnableScript|BlockLogging'
+    'EnableTranscripti|ng'
+    'NoAutoRebootWithLoggedOnU|sers'
+    'AllowTemporaryEnterpriseFeat|ureControl'
+    'ManagePreviewBuildsPolicyVal|ue'
+    'DeferQualityUpdatesPeriodInD|ays'
+)
+
+foreach ($wrapped in $wrappedNames) {
+
+    $pieces = $wrapped -split '\|', 2
+
+    $pattern = '(?im)^([ \t]*HKLM\\[^\n]*?)' +
+        [regex]::Escape($pieces[0]) +
+        '[ \t]*\n[ \t]*' +
+        [regex]::Escape($pieces[1])
+
+    $replacement = '${1}' + $pieces[0] + $pieces[1]
+
+    $text = $text -replace $pattern, $replacement
+}
+
+# ==========================================================
+# Repair wrapped registry keys containing spaces
+# ==========================================================
+
+$wrappedPaths = @(
+    'Session|Manager'
+    'Windows|NT'
+    'Device|Metadata'
+    'Kernel DMA|Protection'
+    'Control|Panel'
+    'Terminal|Services'
+    'Windows|Search'
+    'Software Protection|Platform'
+    'App and Browser|protection'
+    'Internet|Settings'
+)
+
+foreach ($wrapped in $wrappedPaths) {
+
+    $pieces = $wrapped -split '\|', 2
+
+    $pattern = '(?im)^([ \t]*HKLM\\[^\n]*?)' +
+        [regex]::Escape($pieces[0]) +
+        '[ \t]*\n[ \t]*' +
+        [regex]::Escape($pieces[1])
+
+    $replacement = '${1}' + $pieces[0] + ' ' + $pieces[1]
+
+    $text = $text -replace $pattern, $replacement
+}
+
+# ==========================================================
+# Repair wrapped registry GUIDs
+# ==========================================================
+
+$text = $text -replace '(?i)([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-)[ \t]*\n[ \t]*([0-9a-f]{12})', '$1$2'
+
+$text = $text -replace '(?i)([0-9a-f]{8}-)[ \t]*\n[ \t]*([0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})', '$1$2'
+
+# ==========================================================
+# Repair registry locations wrapped after the colon
+# ==========================================================
+
+$text = $text -replace '(?im)^([ \t]*HKLM\\[^\n]+:)[ \t]*\n[ \t]*(DevicePKInitBehavior|DevicePKInitEnabled)[ \t]*$', '$1$2'
+
+# ==========================================================
+# Repair wrapped REG_SZ data
+# ==========================================================
+
+$text = $text -replace 'RequireIntegrity=1,[ \t]*\n[ \t]*RequirePrivacy=1', 'RequireIntegrity=1, RequirePrivacy=1'
+
+# ==========================================================
+# Registry data type mappings
+# ==========================================================
+
+$typeMap = @{
+    'REG_DWORD' = 'Dword'
+    'REG_SZ'    = 'String'
+    'REG_QWORD' = 'Qword'
+}
+
+# ==========================================================
+# Create an individual registry policy entry
+# ==========================================================
+
+function New-CISRegistryEntry {
+
+    param(
+        [string]$Key,
+        [string]$Name,
+
+        [AllowEmptyString()]
+        [string]$Data,
+
+        [string]$Type,
+
+        [string]$Comparison = '',
+
+        [string[]]$Allowed = @()
+    )
+
+    [PSCustomObject]@{
+        Key        = $Key
+        Name       = $Name
+        Data       = $Data
+        Type       = $Type
+        Comparison = $Comparison
+        Allowed    = @($Allowed)
+    }
+}
+
+# ==========================================================
+# Parse an entire CIS audit recommendation
+# ==========================================================
+
+function Convert-CISAuditRule {
+
+    param(
+        [string]$Rule
+    )
+
+    # Match the standard CIS audit introduction
+
+    $introPattern = 'Navigate\s+to\s+the\s+UI\s+Path\s+articulated\s+in\s+the\s+Remediation\s+section\s+and\s+confirm\s+it\s+is\s+set\s+as\s+prescribed\.\s+This\s+group\s+policy\s+setting\s+is\s+backed\s+by\s+the\s+following\s+registry\s+locations?\s+with\s+a\s+'
+
+    $parts = [regex]::Split(
+        $Rule,
+        $introPattern,
+        [System.Text.RegularExpressions.RegexOptions]::IgnoreCase
+    )
+
+    if (
+        $parts.Count -lt 2 -or
+        $parts[0] -notmatch '(?is)Audit:\s*$'
+    ) {
+        throw "Unrecognized audit introduction."
+    }
+
+    # Process each independent audit requirement
+
+    for ($i = 1; $i -lt $parts.Count; $i++) {
+
+        $part = $parts[$i].Trim()
+
+        # Preserve documented DisableAPISamping spelling
+
+        $part = $part -replace '(?i)\s*Note: The above registry value appears to have a typo \(Samping instead of\s+Sampling\), however it is correct\.\s*$', ''
+
+        # Remove subsystem heading from preceding group
+
+        if ($i -lt $parts.Count - 1) {
+
+            $part = $part -replace '(?im)\s*32-bit subsystem on 64-bit OS\s*$', ''
+        }
+
+        # Separate requirement text from registry locations
+
+        $match = [regex]::Match(
+            $part,
+            '(?is)\A(?<Requirement>.*?)\n[ \t]*(?<Locations>HKLM\\.*)\z'
+        )
+
+        if (-not $match.Success) {
+
+            throw "Registry requirement or location not recognized."
+        }
+
+        $requirement = $match.Groups['Requirement'].Value
+
+        $requirement = ($requirement -replace '\s+', ' ').Trim()
+
+        # ==================================================
+        # Extract registry locations
+        # ==================================================
+
+        $locations = @(
+
+            foreach (
+                $line in (
+                    $match.Groups['Locations'].Value -split '\n'
+                )
+            ) {
+
+                if (-not $line.Trim()) {
+
+                    continue
+                }
+
+                $location = [regex]::Match(
+                    $line.Trim(),
+                    '(?i)^HKLM\\(?<Key>[^:\r\n]+):(?<Name>[^\r\n]+)$'
+                )
+
+                if (-not $location.Success) {
+
+                    throw "Unrecognized or wrapped registry location: $line"
+                }
+
+                [PSCustomObject]@{
+                    Key  = $location.Groups['Key'].Value.Trim()
+                    Name = $location.Groups['Name'].Value.Trim()
+                }
+            }
+        )
+
+        if ($locations.Count -eq 0) {
+
+            throw "No registry locations found."
+        }
+
+        # ==================================================
+        # Numbered device setup class registry entries
+        # ==================================================
+
+        if ($requirement -match '^REG_SZ value of \{') {
+
+            if (
+                $locations.Count -ne 1 -or
+                $locations[0].Name -ne '<numeric value>'
+            ) {
+
+                throw "Unsupported device class registry list."
+            }
+
+            # Repair remaining whitespace inside GUIDs
+
+            $guidText = $requirement -replace '(?<=-)\s+', ''
+
+            $guidPattern = '\{[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\}'
+
+            $guids = [regex]::Matches(
+                $guidText,
+                $guidPattern
+            )
+
+            $expectedPattern = '^REG_SZ value of ' +
+                $guidPattern + ', ' +
+                $guidPattern + ', ' +
+                $guidPattern + ', and ' +
+                $guidPattern + '\.$'
+
+            if (
+                $guids.Count -ne 4 -or
+                $guidText -notmatch $expectedPattern
+            ) {
+
+                throw "Unrecognized device class GUID list."
+            }
+
+            # Create numbered REG_SZ entries
+
+            for ($n = 0; $n -lt $guids.Count; $n++) {
+
+                New-CISRegistryEntry `
+                    -Key $locations[0].Key `
+                    -Name ([string]($n + 1)) `
+                    -Data $guids[$n].Value `
+                    -Type 'String'
+            }
+
+            continue
+        }
+
+        # ==================================================
+        # Multiple named registry requirements
+        # ==================================================
+
+        if ($requirement -match '\([^()]+\)\s+and\s+') {
+
+            $clauses = $requirement.TrimEnd('.') -split '\s+and\s+'
+
+            $namedRequirements = @{}
+
+            $currentType = $null
+
+            foreach ($clause in $clauses) {
+
+                $namedMatch = [regex]::Match(
+                    $clause,
+                    '(?i)^(?:(?<Type>REG_DWORD|REG_QWORD|REG_SZ) value of )?(?<Data>[A-Za-z0-9]+) \((?<Name>[A-Za-z0-9_]+)\)$'
+                )
+
+                if (-not $namedMatch.Success) {
+
+                    throw "Unsupported named requirement: $clause"
+                }
+
+                if ($namedMatch.Groups['Type'].Success) {
+
+                    $currentType = $typeMap[
+                        $namedMatch.Groups['Type'].Value
+                    ]
+                }
+
+                $name = $namedMatch.Groups['Name'].Value
+
+                $data = $namedMatch.Groups['Data'].Value
+
+                if (-not $currentType) {
+
+                    throw "Missing registry data type."
+                }
+
+                if (
+                    $currentType -ne 'String' -and
+                    $data -notmatch '^\d+$'
+                ) {
+
+                    throw "Invalid numeric registry data."
+                }
+
+                if ($namedRequirements.ContainsKey($name)) {
+
+                    throw "Duplicate named registry requirement."
+                }
+
+                $namedRequirements[$name] = @{
+                    Data = $data
+                    Type = $currentType
+                }
+            }
+
+            if ($namedRequirements.Count -ne $locations.Count) {
+
+                throw "Named requirement count does not match registry locations."
+            }
+
+            foreach ($location in $locations) {
+
+                if (
+                    -not $namedRequirements.ContainsKey(
+                        $location.Name
+                    )
+                ) {
+
+                    throw "No requirement found for $($location.Name)"
+                }
+
+                $setting = $namedRequirements[$location.Name]
+
+                New-CISRegistryEntry `
+                    -Key $location.Key `
+                    -Name $location.Name `
+                    -Data $setting.Data `
+                    -Type $setting.Type
+            }
+
+            continue
+        }
+
+        # ==================================================
+        # Initialize registry requirement
+        # ==================================================
+
+        $data = ''
+
+        $type = ''
+
+        $comparison = ''
+
+        $allowed = @()
+
+        # ==================================================
+        # Empty REG_SZ values
+        # ==================================================
+
+        if (
+            $requirement -match '^REG_SZ (?:value of|that is) <blank> i\.e\. no value set\.$'
+        ) {
+
+            $type = 'String'
+
+            $data = ''
+        }
+
+        # ==================================================
+        # Hardened UNC Paths
+        # ==================================================
+
+        elseif (
+            $requirement -match '^REG_SZ value of RequireMutualAuthentication=1,\s*RequireIntegrity=1,\s*RequirePrivacy=1\.$'
+        ) {
+
+            $type = 'String'
+
+            $data = 'RequireMutualAuthentication=1, RequireIntegrity=1, RequirePrivacy=1'
+        }
+
+        # ==================================================
+        # Exact, minimum, maximum and optional values
+        # ==================================================
+
+        elseif (
+            $requirement -match '^(REG_DWORD|REG_QWORD|REG_SZ)(?: or REG_SZ)? value of (\d+)(?: (or more|or greater|or higher|or less|or lower|or less but not 0|or that the key does not exist))?\.$'
+        ) {
+
+            $type = $typeMap[$Matches[1]]
+
+            $data = $Matches[2]
+
+            if ($Matches.ContainsKey(3)) {
+
+                $comparison = $Matches[3]
+            }
+
+            else {
+
+                $comparison = ''
+            }
+        }
+
+        # ==================================================
+        # Multiple acceptable numeric values
+        # ==================================================
+
+        elseif (
+            $requirement -match '^(REG_DWORD|REG_QWORD) value of (\d+) or (\d+)\.$'
+        ) {
+
+            $type = $typeMap[$Matches[1]]
+
+            $allowed = @(
+                $Matches[2]
+                $Matches[3]
+            )
+
+            # Select first CIS-permitted value
+
+            $data = $allowed[0]
+
+            $comparison = 'one of'
+
+            # Diagnostic Data: Required diagnostic data
+
+            if (
+                $locations.Count -eq 1 -and
+                $locations[0].Name -eq 'AllowTelemetry' -and
+                '1' -in $allowed
+            ) {
+
+                $data = '1'
+            }
+        }
+
+        # ==================================================
+        # Excluded numeric values
+        # ==================================================
+
+        elseif (
+            $requirement -match '^REG_DWORD value of anything other than 3\.$'
+        ) {
+
+            $type = 'Dword'
+
+            $data = '0'
+
+            $comparison = 'not 3'
+        }
+
+        # ==================================================
+        # Unrecognized audit requirement
+        # ==================================================
+
+        else {
+
+            throw "Unsupported requirement: $requirement"
+        }
+
+        # ==================================================
+        # Expand shared requirements
+        # ==================================================
+
+        foreach ($location in $locations) {
+
+            if ($location.Name -eq '<numeric value>') {
+
+                throw "Unexpanded numbered registry entry."
+            }
+
+            New-CISRegistryEntry `
+                -Key $location.Key `
+                -Name $location.Name `
+                -Data $data `
+                -Type $type `
+                -Comparison $comparison `
+                -Allowed $allowed
+        }
+    }
+}
+
+# ==========================================================
+# Split individual CIS recommendations
+# ==========================================================
+
+$rules = $text -split '(?m)^={20,}[ \t]*$'
+
+# ==========================================================
+# Process ALL Section 18 recommendations
+# ==========================================================
+
+foreach ($rule in $rules) {
+
+    if ($rule -notmatch '^\s*18\.\d+') {
+
+        continue
+    }
+
+    Write-Host ""
+
+    Write-Host ("=" * 90)
+
+    Write-Host $rule.Trim()
+
+    Write-Host ("=" * 90)
+
+    # ======================================================
+    # Parse the complete recommendation
+    # ======================================================
+
+    try {
+
+        $entries = @(
+            Convert-CISAuditRule -Rule $rule
+        )
+
+        if ($entries.Count -eq 0) {
+
+            throw "No registry entries parsed."
+        }
+    }
+
+    catch {
+
+        Write-Host "Unsupported audit format. Skipping."
+
+        Write-Host $_.Exception.Message
+
+        continue
+    }
+
+    # ======================================================
+    # Display proposed registry policy settings
+    # ======================================================
+
+    foreach ($entry in $entries) {
+
+        Write-Host ""
+
+        Write-Host "Key         : $($entry.Key)"
+
+        Write-Host "ValueName   : $($entry.Name)"
+
+        if ($entry.Data -eq '') {
+
+            Write-Host "ValueData   : [Empty String]"
+        }
+
+        else {
+
+            Write-Host "ValueData   : $($entry.Data)"
+        }
+
+        Write-Host "ValueType   : $($entry.Type)"
+
+        Write-Host "TargetType  : ComputerConfiguration"
+
+        Write-Host "Ensure      : Present"
+
+        if ($entry.Comparison -eq 'one of') {
+
+            Write-Host "Requirement : $($entry.Allowed -join ' or ')"
+        }
+
+        elseif ($entry.Comparison -eq 'not 3') {
+
+            Write-Host "Requirement : Anything other than 3"
+        }
+
+        elseif ($entry.Comparison) {
+
+            Write-Host "Requirement : $($entry.Data) $($entry.Comparison)"
+        }
+
+        elseif ($entry.Data -eq '') {
+
+            Write-Host "Requirement : Empty string"
+        }
+
+        else {
+
+            Write-Host "Requirement : Exactly $($entry.Data)"
+        }
+    }
+
+    # ======================================================
+    # Automatic Yes or manual approval
+    # ======================================================
+
+    if ($AutoYes) {
+
+        $answer = 'yes'
+
+        Write-Host "`nApply this rule? (Yes/No): Auto Yes"
+    }
+
+    else {
+
+        do {
+
+            $answer = (
+                Read-Host "`nApply this rule? (Yes/No)"
+            ).Trim()
+
+        } until ($answer -match '^(yes|no|y|n)$')
+    }
+
+    # Skip recommendation when No is selected
+
+    if ($answer -match '^(no|n)$') {
+
+        Write-Host "Skipped."
+
+        continue
+    }
+
+    try {
+
+        # ==================================================
+        # COMMAND 1: Configure Local Group Policy
+        # ==================================================
+
+        foreach ($entry in $entries) {
+
+            Write-Host "`nConfiguring $($entry.Name)..."
+
+            Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{
+                Key        = $entry.Key
+                ValueName  = $entry.Name
+                ValueData  = @($entry.Data)
+                ValueType  = $entry.Type
+                TargetType = 'ComputerConfiguration'
+                Ensure     = 'Present'
+            } -ErrorAction Stop
+        }
+
+        # ==================================================
+        # COMMAND 2: Apply All Group Policies
+        # ==================================================
+
+        Write-Host "`nApplying Group Policy..."
+
+        gpupdate /force
+
+        if ($LASTEXITCODE -ne 0) {
+
+            throw "Group Policy update failed. Exit code: $LASTEXITCODE"
+        }
+
+        # ==================================================
+        # COMMAND 3: Verify Registry Values
+        # ==================================================
+
+        foreach ($entry in $entries) {
+
+            $path = "HKLM:\$($entry.Key)"
+
+            Write-Host "`nRegistry path : $path"
+
+            Write-Host "Value name    : $($entry.Name)"
+
+            Write-Host "Value type    : $($entry.Type)"
+
+            if ($entry.Data -eq '') {
+
+                Write-Host "Expected value: [Empty String]"
+            }
+
+            elseif ($entry.Comparison -eq 'one of') {
+
+                Write-Host "Expected value: $($entry.Allowed -join ' or ')"
+            }
+
+            elseif ($entry.Comparison -eq 'not 3') {
+
+                Write-Host "Expected value: Anything other than 3"
+            }
+
+            else {
+
+                Write-Host "Expected value: $($entry.Data) $($entry.Comparison)"
+            }
+
+            try {
+
+                $actual = Get-ItemPropertyValue `
+                    -LiteralPath $path `
+                    -Name $entry.Name `
+                    -ErrorAction Stop
+            }
+
+            catch {
+
+                Write-Host "Verification error: $($_.Exception.Message)"
+
+                Write-Host "FAIL"
+
+                continue
+            }
+
+            if ($null -eq $actual) {
+
+                Write-Host "Actual value  : [Null]"
+            }
+
+            elseif (
+                $actual -is [string] -and
+                $actual.Length -eq 0
+            ) {
+
+                Write-Host "Actual value  : [Empty String]"
+            }
+
+            else {
+
+                Write-Host "Actual value  : $actual"
+            }
+
+            # ==============================================
+            # Verify returned registry data type
+            # ==============================================
+
+            $typeCorrect = (
+
+                (
+                    $entry.Type -eq 'String' -and
+                    $actual -is [string]
+                ) -or
+
+                (
+                    $entry.Type -eq 'Dword' -and
+                    $actual -is [int]
+                ) -or
+
+                (
+                    $entry.Type -eq 'Qword' -and
+                    $actual -is [long]
+                )
+            )
+
+            # ==============================================
+            # Verify exact or permitted registry value
+            # ==============================================
+
+            $valueCorrect = $false
+
+            if ($typeCorrect) {
+
+                switch -Regex ($entry.Comparison) {
+
+                    # Minimum required value
+
+                    '^(or more|or greater|or higher)$' {
+
+                        $valueCorrect = (
+                            [decimal]$actual -ge
+                            [decimal]$entry.Data
+                        )
+
+                        break
+                    }
+
+                    # Maximum permitted value
+
+                    '^(or less|or lower)$' {
+
+                        $valueCorrect = (
+                            [decimal]$actual -le
+                            [decimal]$entry.Data
+                        )
+
+                        break
+                    }
+
+                    # Maximum value excluding zero
+
+                    '^or less but not 0$' {
+
+                        $valueCorrect = (
+
+                            [decimal]$actual -gt 0 -and
+
+                            [decimal]$actual -le
+                            [decimal]$entry.Data
+                        )
+
+                        break
+                    }
+
+                    # Multiple acceptable values
+
+                    '^one of$' {
+
+                        $valueCorrect = (
+                            [string]$actual -in
+                            $entry.Allowed
+                        )
+
+                        break
+                    }
+
+                    # Excluded numeric value
+
+                    '^not 3$' {
+
+                        $valueCorrect = (
+                            [decimal]$actual -ne 3
+                        )
+
+                        break
+                    }
+
+                    # Exact value or empty string
+
+                    default {
+
+                        $valueCorrect = (
+                            [string]$actual -ceq
+                            [string]$entry.Data
+                        )
+                    }
+                }
+            }
+
+            # ==============================================
+            # Display verification result
+            # ==============================================
+
+            if ($typeCorrect -and $valueCorrect) {
+
+                Write-Host "PASS"
+            }
+
+            else {
+
+                Write-Host "FAIL"
+            }
+        }
+    }
+
+    catch {
+
+        Write-Host "Configuration error: $($_.Exception.Message)"
+    }
+}
+
+# ==========================================================
+# End of Section 18
+# ==========================================================
+
+Write-Host ""
+
+Write-Host ("=" * 90)
+
+Write-Host "CIS Section 18 processing completed."
+
+Write-Host ("=" * 90)
+
+
+
+
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
