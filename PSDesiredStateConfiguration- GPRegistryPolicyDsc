@@ -1839,4 +1839,217 @@ Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\Printe
 
 -----------------------------------------------------------------------------------------------------------------------------------------
 
+18.8.1.1 Ensure 'Turn off notifications network usage' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications:NoCloudApplicationNotification
+
+
+
+# Turn Off Notifications Network Usage - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications'; ValueName='NoCloudApplicationNotification'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CurrentVersion\PushNotifications' -Name 'NoCloudApplicationNotification'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.8.2 Ensure 'Remove Personalized Website Recommendations from the Recommended section in the Start Menu' is set to 'Enabled' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\Explorer:HideRecommendedPersonalizedSites
+
+
+# Hide Recommended Personalized Sites - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\Explorer'; ValueName='HideRecommendedPersonalizedSites'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Explorer' -Name 'HideRecommendedPersonalizedSites'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.9.3.1 Ensure 'Include command line in process creation events' is set to 'Enabled'
+
+
+
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit:ProcessCreationIncludeCmdLine_Enabled
+
+
+
+# Include Command Line in Process Creation Events - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit'; ValueName='ProcessCreationIncludeCmdLine_Enabled'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Audit' -Name 'ProcessCreationIncludeCmdLine_Enabled'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.9.4.1 Ensure 'Encryption Oracle Remediation' is set to 'Enabled: Force Updated Clients'
+
+
+HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\CredSSP\Parameters:AllowEncryptionOracle
+
+
+# Encryption Oracle Remediation - Enabled (Force Updated Clients)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\CredSSP\Parameters'; ValueName='AllowEncryptionOracle'; ValueData=@('0'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\CredSSP\Parameters' -Name 'AllowEncryptionOracle'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.9.4.2 Ensure 'Remote host allows delegation of non-exportable credentials' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\CredentialsDelegation:AllowProtectedCreds
+
+
+# Remote Host Allows Delegation of Non-Exportable Credentials - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\CredentialsDelegation'; ValueName='AllowProtectedCreds'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\CredentialsDelegation' -Name 'AllowProtectedCreds'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.9.5.1 Ensure 'Turn On Virtualization Based Security' is set to 'Enabled'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard:EnableVirtualizationBasedSecurity
+
+
+# Turn On Virtualization Based Security (VBS) - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; ValueName='EnableVirtualizationBasedSecurity'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' -Name 'EnableVirtualizationBasedSecurity'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+18.9.5.2 Ensure 'Turn On Virtualization Based Security: Select Platform Security Level' is set to 'Secure Boot' or higher
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard:RequirePlatformSecurityFeatures
+
+
+# Virtualization Based Security - Platform Security Level (Secure Boot and DMA Protection)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; ValueName='RequirePlatformSecurityFeatures'; ValueData=@('3'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' -Name 'RequirePlatformSecurityFeatures'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.9.5.3 Ensure 'Turn On Virtualization Based Security: Virtualization Based Protection of Code Integrity' is set to 'Enabled with UEFI lock'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard:HypervisorEnforcedCodeIntegrity
+
+
+# Virtualization Based Security - Hypervisor Enforced Code Integrity (Enabled with UEFI Lock)
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; ValueName='HypervisorEnforcedCodeIntegrity'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' -Name 'HypervisorEnforcedCodeIntegrity'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.9.5.4 Ensure 'Turn On Virtualization Based Security: Require UEFI Memory Attributes Table' is set to 'True
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard:HVCIMATRequired
+
+
+# Require UEFI Memory Attributes Table (MAT) for HVCI - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; ValueName='HVCIMATRequired'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' -Name 'HVCIMATRequired'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.9.5.5 Ensure 'Turn On Virtualization Based Security: Credential Guard Configuration' is set to 'Enabled with UEFI lock'
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard:LsaCfgFlags
+
+
+
+# Credential Guard Configuration - Enabled with UEFI Lock
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; ValueName='LsaCfgFlags'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' -Name 'LsaCfgFlags'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+18.9.5.6 Ensure 'Turn On Virtualization Based Security: Secure Launch Configuration' is set to 'Enabled' 
+
+
+HKLM\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard:ConfigureSystemGuardLaunch
+
+
+# System Guard Secure Launch Configuration - Enabled
+Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{Key='SOFTWARE\Policies\Microsoft\Windows\DeviceGuard'; ValueName='ConfigureSystemGuardLaunch'; ValueData=@('1'); ValueType='Dword'; TargetType='ComputerConfiguration'; Ensure='Present'}
+
+# Apply All Group Policies
+gpupdate /force
+
+
+Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeviceGuard' -Name 'ConfigureSystemGuardLaunch'
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+
 
