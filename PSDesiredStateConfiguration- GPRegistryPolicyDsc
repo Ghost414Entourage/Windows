@@ -2053,3 +2053,348 @@ Get-ItemPropertyValue -Path 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DeviceGua
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+winget install --id oschwartz10612.Poppler --exact
+
+
+
+cd "$env:USERPROFILE\Downloads"
+
+pdftotext -layout -enc UTF-8 -nopgbrk ".\CIS_Microsoft_Windows_11_Stand-alone_Benchmark_v5.0.1.pdf" ".\CIS_Windows11_Full.txt"
+
+
+
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+$source = ".\CIS_Windows11_Full.txt"
+$output = ".\CIS_Section_18_Audit.txt"
+
+$text = Get-Content -LiteralPath $source -Raw -Encoding UTF8
+
+# Normalize line endings
+$text = $text -replace "`r`n", "`n"
+
+# Remove page footers
+$text = $text -replace '(?im)^[ \t]*Page[ \t]+\d+(?:[ \t]+of[ \t]+\d+)?[ \t]*$', ''
+
+# Identify recommendation headings
+$pattern = '(?m)^[ \t]*(?<ID>(?:18|19)(?:\.\d+)+)[ \t]+(?<Title>(?:\(L[12]\)[ \t]*)?Ensure\b[\s\S]*?\((?:Automated|Manual)\))[ \t]*$'
+
+$rules = [regex]::Matches($text, $pattern)
+
+$results = @(
+    for ($i = 0; $i -lt $rules.Count; $i++) {
+
+        $rule = $rules[$i]
+        $id = $rule.Groups['ID'].Value
+
+        # Only process Chapter 18
+        if ($id -notlike '18.*') {
+            continue
+        }
+
+        $start = $rule.Index + $rule.Length
+
+        $end = if ($i + 1 -lt $rules.Count) {
+            $rules[$i + 1].Index
+        } else {
+            $text.Length
+        }
+
+        $body = $text.Substring($start, $end - $start)
+
+        # Extract Audit section only
+        $audit = [regex]::Match(
+            $body,
+            '(?ms)^[ \t]*Audit:[ \t]*(?<Content>.*?)(?=^[ \t]*(?:Remediation|Default Value|References|Additional Information|CIS Controls):|\z)'
+        )
+
+        if (-not $audit.Success) {
+            continue
+        }
+
+        # Exclude table-of-contents entries
+        if ($rule.Value -match '\.{5,}') {
+            continue
+        }
+
+        $title = $rule.Value.Trim() -replace '\s+', ' '
+
+        $auditText = $audit.Groups['Content'].Value.Trim()
+
+        # Remove indentation while preserving line breaks
+        $auditText = $auditText -replace '(?m)^[ \t]+', ''
+
+        [PSCustomObject]@{
+            ID    = $id
+            Title = $title
+            Audit = $auditText
+        }
+    }
+)
+
+# Remove duplicate recommendations
+$results = @(
+    $results | Group-Object ID | ForEach-Object {
+        $_.Group | Select-Object -Last 1
+    }
+)
+
+# Sort numerically by rule number
+$results = $results | Sort-Object {
+    ($_.ID.Split('.') | ForEach-Object {
+        '{0:D6}' -f [int]$_
+    }) -join '.'
+}
+
+# Format output
+$formatted = foreach ($rule in $results) {
+    $rule.Title
+    ""
+    "Audit:"
+    $rule.Audit
+    ""
+    ("=" * 100)
+    ""
+}
+
+# Save extracted text
+$formatted | Set-Content -LiteralPath $output -Encoding UTF8
+
+Write-Host "Extracted $($results.Count) Section 18 rules." -ForegroundColor Green
+Write-Host "Output: $((Get-Item $output).FullName)"
+
+
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+# Read extracted CIS Section 18 audit recommendations
+$text = Get-Content ".\CIS_Section_18_Audit.txt" -Raw -Encoding UTF8
+
+# Normalize Windows line endings
+$text = $text -replace "`r`n", "`n"
+
+# Correct wrapped registry value names
+$text = $text -replace 'EnableCertPaddingC\n[ \t]*heck', 'EnableCertPaddingCheck'
+
+# Correct wrapped registry paths
+$text = $text -replace 'Session\n[ \t]*Manager\\kernel', 'Session Manager\kernel'
+
+# Registry data type mappings
+$typeMap = @{
+    'REG_DWORD' = 'Dword'
+    'REG_SZ'    = 'String'
+    'REG_QWORD' = 'Qword'
+}
+
+# Split individual CIS recommendations
+$rules = $text -split '(?m)^={20,}[ \t]*$'
+
+foreach ($rule in $rules) {
+
+    # Process Section 18 recommendations only
+    if ($rule -notmatch '^\s*18\.\d+') {
+        continue
+    }
+
+    Write-Host ""
+    Write-Host ("=" * 90) -ForegroundColor Cyan
+    Write-Host $rule.Trim() -ForegroundColor Cyan
+    Write-Host ("=" * 90) -ForegroundColor Cyan
+
+    # Extract registry type, data, key, and value name
+    $pattern = '(?im)(?<Type>REG_DWORD|REG_SZ|REG_QWORD)(?:\s+or\s+REG_SZ)?\s+value\s+of\s+(?<Data>\d+)\s*\.[ \t\n]+HKLM\\(?<Key>[^:\n]+):(?<Name>[^\n]+)$'
+
+    $entries = [regex]::Matches($rule, $pattern)
+
+    # Count registry locations
+    $registryCount = [regex]::Matches(
+        $rule,
+        '(?im)^[ \t]*HKLM\\'
+    ).Count
+
+    # Skip unsupported or incomplete registry matches
+    if (
+        $entries.Count -eq 0 -or
+        $entries.Count -ne $registryCount
+    ) {
+        Write-Host "Unsupported audit format. Skipping." -ForegroundColor Yellow
+        continue
+    }
+
+    # Display proposed registry policy settings
+    foreach ($entry in $entries) {
+
+        $key = $entry.Groups['Key'].Value.Trim()
+        $name = $entry.Groups['Name'].Value.Trim()
+        $data = $entry.Groups['Data'].Value
+        $type = $typeMap[$entry.Groups['Type'].Value]
+
+        Write-Host ""
+        Write-Host "Key        : $key"
+        Write-Host "ValueName  : $name"
+        Write-Host "ValueData  : $data"
+        Write-Host "ValueType  : $type"
+        Write-Host "TargetType : ComputerConfiguration"
+        Write-Host "Ensure     : Present"
+    }
+
+    # Request approval
+    do {
+        $answer = (Read-Host "`nApply this rule? (Yes/No)").Trim()
+    } until ($answer -match '^(yes|no|y|n)$')
+
+    # Skip recommendation when No is selected
+    if ($answer -match '^(no|n)$') {
+        Write-Host "Skipped." -ForegroundColor Yellow
+        continue
+    }
+
+    try {
+
+        # ==================================================
+        # COMMAND 1: Configure Local Group Policy
+        # ==================================================
+
+        foreach ($entry in $entries) {
+
+            $key = $entry.Groups['Key'].Value.Trim()
+            $name = $entry.Groups['Name'].Value.Trim()
+            $data = $entry.Groups['Data'].Value
+            $type = $typeMap[$entry.Groups['Type'].Value]
+
+            Write-Host "`nConfiguring $name..." -ForegroundColor Cyan
+
+            Invoke-DscResource -Name RegistryPolicyFile -ModuleName GPRegistryPolicyDsc -Method Set -Property @{
+                Key        = $key
+                ValueName  = $name
+                ValueData  = @($data)
+                ValueType  = $type
+                TargetType = 'ComputerConfiguration'
+                Ensure     = 'Present'
+            } -ErrorAction Stop
+        }
+
+        # ==================================================
+        # COMMAND 2: Apply All Group Policies
+        # ==================================================
+
+        Write-Host "`nApplying Group Policy..." -ForegroundColor Cyan
+
+        gpupdate /force
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Group Policy update failed."
+        }
+
+        # ==================================================
+        # COMMAND 3: Verify Registry Values
+        # ==================================================
+
+        foreach ($entry in $entries) {
+
+            $key = $entry.Groups['Key'].Value.Trim()
+            $name = $entry.Groups['Name'].Value.Trim()
+            $data = $entry.Groups['Data'].Value
+            $type = $typeMap[$entry.Groups['Type'].Value]
+            $path = "HKLM:\$key"
+
+            Write-Host "`nRegistry path : $path"
+            Write-Host "Value name    : $name"
+            Write-Host "Value type    : $type"
+            Write-Host "Expected value: $data"
+
+            $actual = Get-ItemPropertyValue -Path $path -Name $name -ErrorAction Stop
+
+            Write-Host "Actual value  : $actual"
+
+            if (
+                "$actual" -ceq "$data" -and
+                (
+                    ($type -eq 'String' -and $actual -is [string]) -or
+                    ($type -eq 'Dword' -and $actual -is [int]) -or
+                    ($type -eq 'Qword' -and $actual -is [long])
+                )
+            ) {
+                Write-Host "PASS" -ForegroundColor Green
+            }
+            else {
+                Write-Host "FAIL" -ForegroundColor Red
+            }
+        }
+    }
+    catch {
+        Write-Host $_.Exception.Message -ForegroundColor Red
+    }
+}
+
+
+
+
+--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
+
+
+
