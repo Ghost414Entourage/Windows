@@ -204,3 +204,81 @@ $policy = ((Invoke-RestMethod "https://edgeupdates.microsoft.com/api/products?vi
 
 winget upgrade --id Microsoft.Edge --exact --source winget
 
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion' |
+    Select-Object DisplayVersion, CurrentBuild, UBR
+
+
+
+
+https://www.microsoft.com/en-us/download/details.aspx?id=55319
+
+
+cd "$env:USERPROFILE\Downloads"
+
+Expand-Archive -LiteralPath ".\Windows 11 v26H2 Security Baseline v2.zip" -DestinationPath ".\Windows11-26H2-Baseline"
+
+
+
+
+Get-ChildItem ".\Windows11-26H2-Baseline" -Recurse -File |
+    Where-Object {
+        $_.Name -in @(
+            'SecGuide.admx',
+            'SecGuide.adml',
+            'MSS-legacy.admx',
+            'MSS-legacy.adml'
+        )
+    } | Select-Object FullName
+
+
+
+Get-ChildItem ".\Windows11-26H2-Baseline" -Recurse -File |
+    Where-Object { $_.Extension -in '.admx', '.adml' } |
+    Select-Object FullName
+
+
+
+
+
+$source = "$env:USERPROFILE\Downloads\Windows11-26H2-Baseline\Windows 11 v26H2 Security Baseline v2\Templates"
+
+$destination = "$env:windir\PolicyDefinitions"
+
+Copy-Item "$source\SecGuide.admx" "$destination\SecGuide.admx"
+
+Copy-Item "$source\MSS-legacy.admx" "$destination\MSS-legacy.admx"
+
+Copy-Item "$source\en-US\SecGuide.adml" "$destination\en-US\SecGuide.adml"
+
+Copy-Item "$source\en-US\MSS-legacy.adml" "$destination\en-US\MSS-legacy.adml"
+
+
+
+
+Test-Path "$destination\SecGuide.admx"
+Test-Path "$destination\MSS-legacy.admx"
+Test-Path "$destination\en-US\SecGuide.adml"
+Test-Path "$destination\en-US\MSS-legacy.adml"
+
+
+
+
+Select-String -Path "$destination\SecGuide.admx" -Pattern 'EnableCertPaddingCheck' -Context 5,10
+
+Select-String -Path "$destination\SecGuide.admx" -Pattern 'DisableExceptionChainValidation' -Context 5,10
+
+Select-String -Path "$destination\SecGuide.admx" -Pattern 'NodeType' -Context 5,10
+
+(Get-ChildItem "$destination" -Filter *.admx).Count
+
+(Get-ChildItem "$destination\en-US" -Filter *.adml).Count
+
+
+
+
+
+
+
