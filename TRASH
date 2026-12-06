@@ -11,6 +11,8 @@ Get-PSDrive -PSProvider FileSystem | ForEach-Object { Clear-RecycleBin -DriveLet
 
 Clear-RecycleBin -DriveLetter C -Force
 
+explorer.exe shell:RecycleBinFolder
+
 
 
 
