@@ -412,6 +412,20 @@ Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Rec
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 
+Get-ChildItem "C:\Windows\PolicyDefinitions" -Filter *.admx | ForEach-Object {
+    [xml]$Xml = Get-Content $_.FullName -Raw
+    [PSCustomObject]@{
+        File = $_.Name
+        Namespace = $Xml.policyDefinitions.policyNamespaces.target.namespace
+    }
+} | Group-Object Namespace | Where-Object Count -gt 1 | ForEach-Object {
+    $_.Group
+} | Format-Table -AutoSize
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
 
 
 
