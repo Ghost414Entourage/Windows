@@ -438,7 +438,16 @@ Get-ChildItem "C:\Windows\PolicyDefinitions" -Filter *.admx | ForEach-Object {
 -------------------------------------------------------------------------------
 
 
-gpedit.msc
+Local Group Policy gpedit.msc
+
+
+Windows Registry regedit.exe
+
+
+Local Security Policy secpol.msc
+
+
+Advanced Audit Policy auditpol.exe
 
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
