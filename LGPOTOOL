@@ -149,6 +149,12 @@ Get-ChildItem ".\GPOs" -Recurse -Filter gpreport.xml | ForEach-Object {
 Get-Content ".\Scripts\Baseline-LocalInstall.ps1"
 
 
+Get-Content ".\Scripts\ConfigFiles\DeltaForNonDomainJoined.inf"
+
+
+Get-Content ".\Scripts\ConfigFiles\DeltaForNonDomainJoined.txt"
+
+
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
@@ -156,6 +162,27 @@ cd ".\Scripts"
 
 
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ".\Baseline-LocalInstall.ps1" -Win11NonDomainJoined
+
+
+Select-String -Path ".\BaselineInstall-20261207-0321-02.log" -Pattern "error|failed|failure|denied|cannot|invalid|warning" -Context 2,2
+
+
+Get-Content ".\BaselineInstall-20261207-0321-02.log"
+
+
+gpupdate /force
+
+
+Get-MpComputerStatus | Select-Object AMRunningMode, AntivirusEnabled, AntispywareEnabled, RealTimeProtectionEnabled, BehaviorMonitorEnabled, IoavProtectionEnabled, NISEnabled, IsTamperProtected
+
+
+Get-NetFirewallProfile | Select-Object Name, Enabled, DefaultInboundAction, DefaultOutboundAction
+
+
+auditpol /get /category:*
+
+
+net accounts
 
 
 
