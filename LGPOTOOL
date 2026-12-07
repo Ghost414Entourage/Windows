@@ -1,0 +1,108 @@
+cd "$env:USERPROFILE\Downloads"
+
+
+Expand-Archive -Path ".\LGPO.zip" -DestinationPath ".\LGPO" -Force
+
+
+Expand-Archive -Path ".\PolicyAnalyzer.zip" -DestinationPath ".\PolicyAnalyzer" -Force
+
+
+Expand-Archive -Path ".\SetObjectSecurity.zip" -DestinationPath ".\SetObjectSecurity" -Force
+
+
+Expand-Archive -Path ".\Windows 11 v26H2 Security Baseline v2.zip" -DestinationPath ".\Windows11-SecurityBaseline" -Force
+
+
+Remove-Item -Path ".\*.zip" -Force
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+Get-ChildItem .\LGPO -Recurse -Filter LGPO.exe
+
+
+New-Item -ItemType Directory -Path "C:\Program Files\LGPO" -Force
+
+
+Copy-Item -Path ".\LGPO\LGPO_30\*" -Destination "C:\Program Files\LGPO" -Recurse -Force
+
+
+$Path = [Environment]::GetEnvironmentVariable("Path", "Machine")
+
+
+if (($Path -split ';') -notcontains 'C:\Program Files\LGPO') { [Environment]::SetEnvironmentVariable("Path", "$Path;C:\Program Files\LGPO", "Machine") }
+
+
+$env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+
+
+Get-Command LGPO.exe
+
+
+LGPO.exe /?
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+Get-ChildItem .\PolicyAnalyzer -Recurse -Filter PolicyAnalyzer.exe
+
+
+New-Item -ItemType Directory -Path "C:\Program Files\PolicyAnalyzer" -Force
+
+
+$PA = (Get-ChildItem .\PolicyAnalyzer -Recurse -Filter PolicyAnalyzer.exe | Select-Object -First 1).DirectoryName
+
+
+Copy-Item -Path "$PA\*" -Destination "C:\Program Files\PolicyAnalyzer" -Recurse -Force
+
+
+$Path = [Environment]::GetEnvironmentVariable("Path", "Machine")
+
+
+if (($Path -split ';') -notcontains 'C:\Program Files\PolicyAnalyzer') { [Environment]::SetEnvironmentVariable("Path", "$Path;C:\Program Files\PolicyAnalyzer", "Machine") }
+
+
+$env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+
+
+Get-Command PolicyAnalyzer.exe
+
+
+Start-Process PolicyAnalyzer.exe
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+Get-ChildItem .\SetObjectSecurity -Recurse -Filter SetObjectSecurity.exe
+
+
+New-Item -ItemType Directory -Path "C:\Program Files\SetObjectSecurity" -Force
+
+
+$SOS = (Get-ChildItem .\SetObjectSecurity -Recurse -Filter SetObjectSecurity.exe | Select-Object -First 1).DirectoryName
+
+
+Copy-Item -Path "$SOS\*" -Destination "C:\Program Files\SetObjectSecurity" -Recurse -Force
+
+
+$Path = [Environment]::GetEnvironmentVariable("Path", "Machine")
+
+
+if (($Path -split ';') -notcontains 'C:\Program Files\SetObjectSecurity') { [Environment]::SetEnvironmentVariable("Path", "$Path;C:\Program Files\SetObjectSecurity", "Machine") }
+
+
+$env:Path = [Environment]::GetEnvironmentVariable("Path", "Machine") + ";" + [Environment]::GetEnvironmentVariable("Path", "User")
+
+
+Get-Command SetObjectSecurity.exe
+
+
+SetObjectSecurity.exe /?
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
