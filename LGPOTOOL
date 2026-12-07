@@ -202,6 +202,46 @@ schtasks.exe /Change /TN "\Microsoft\XblGameSave\XblGameSaveTask" /DISABLE
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
+Expand-Archive -Path ".\U_MS_Windows_11_V2R11_STIG.zip" -DestinationPath ".\Windows11-STIG" -Force
+
+
+Expand-Archive -Path ".\U_STIG_GPO_Package_October_2026 (2).zip" -DestinationPath ".\STIG-GPO-Package" -Force
+
+
+tree ".\Windows11-STIG" /F /A
+
+
+tree ".\STIG-GPO-Package" /F /A
+
+
+Get-ChildItem -Path ".\Windows11-STIG", ".\STIG-GPO-Package" -Recurse -File -Include *.ps1,*.bat,*.cmd | Select-Object FullName
+
+
+Get-ChildItem -Path ".\Windows11-STIG", ".\STIG-GPO-Package" -Recurse -Filter *.zip | Select-Object FullName
+
+
+Get-Content "$STIG\Support Files\DISA_GPO_Baseline_Import.ps1"
+
+
+$STIG = "$env:USERPROFILE\Downloads\STIG-GPO-Package"
+
+
+Test-Path "$STIG"
+
+
+Get-Content "C:\Users\Computer\Downloads\STIG-GPO-Package\Support Files\DISA_GPO_Baseline_Import.ps1"
+
+
+Get-Content "$STIG\Support Files\DISA_GPO_Baseline_Import.ps1"
+
+
+
+
+
+
+
+
+
 
 
 
