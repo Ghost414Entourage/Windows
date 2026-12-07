@@ -110,8 +110,54 @@ Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" | Select-O
 
 Get-CimInstance Win32_ComputerSystem | Select-Object Name, Domain, PartOfDomain
 
+tree /F /A
+
+
+manage-bde -status
+
+
+Get-Tpm
+
+
+Confirm-SecureBootUEFI
+
+
+Get-CimInstance -Namespace root\Microsoft\Windows\DeviceGuard -ClassName Win32_DeviceGuard | Format-List *
+
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+cd ".\Windows 11 v26H2 Security Baseline v2"
+
+
+
+
+
+Get-ChildItem ".\GPOs" -Recurse -Filter gpreport.xml | ForEach-Object {
+    [xml]$Report = Get-Content $_.FullName -Raw
+    [PSCustomObject]@{
+        GUID = $_.Directory.Name
+        Policy = $Report.GPO.Name
+    }
+} | Format-Table -AutoSize
+
+
+
+
+
+Get-Content ".\Scripts\Baseline-LocalInstall.ps1"
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+cd ".\Scripts"
+
+
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ".\Baseline-LocalInstall.ps1" -Win11NonDomainJoined
+
+
 
 
 
