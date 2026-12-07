@@ -50,6 +50,12 @@ cd $env:USERPROFILE\Downloads
 
 Expand-Archive -Path policy_templates.zip -DestinationPath .
 
+cd windows
+
+tree ".\adm" /F /A
+
+tree ".\admx" /F /A
+
 Copy-Item windows\admx\brave.admx -Destination C:\Windows\PolicyDefinitions\
 
 Copy-Item windows\admx\en-US\brave.adml -Destination C:\Windows\PolicyDefinitions\en-US\
@@ -61,3 +67,32 @@ gpedit.msc
 explorer C:\Windows\System32\GroupPolicy
 
 explorer C:\Windows\System32\config
+
+
+
+Copy-Item "C:\Users\Computer\Downloads\windows\admx\brave.admx" -Destination "C:\Windows\PolicyDefinitions\" -Force
+
+
+Copy-Item "C:\Users\Computer\Downloads\windows\admx\en-US\brave.adml" -Destination "C:\Windows\PolicyDefinitions\en-US\" -Force
+
+
+Get-Item "C:\Windows\PolicyDefinitions\brave.admx", "C:\Windows\PolicyDefinitions\en-US\brave.adml"
+
+
+Get-Content "C:\Users\Computer\Downloads\windows\examples\brave.reg"
+
+
+
+
+
+if ((Test-Path "$env:windir\PolicyDefinitions\brave.admx") -or (Test-Path "$env:windir\System32\GroupPolicy\Adm\brave.adm")) {
+    Write-Host "Brave template already installed. Skipping." -ForegroundColor Red
+} else {
+    New-Item -ItemType Directory -Path "$env:windir\System32\GroupPolicy\Adm" -Force | Out-Null
+    Copy-Item "C:\Users\Computer\Downloads\windows\adm\en-US\brave.adm" -Destination "$env:windir\System32\GroupPolicy\Adm\"
+    Write-Host "Legacy Brave template copied." -ForegroundColor Green
+}
+
+
+
+
