@@ -105,4 +105,16 @@ SetObjectSecurity.exe /?
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
+Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" | Select-Object ProductName, EditionID, DisplayVersion, CurrentBuild, UBR
+
+
+Get-CimInstance Win32_ComputerSystem | Select-Object Name, Domain, PartOfDomain
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
 
