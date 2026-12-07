@@ -136,5 +136,49 @@ Set-ExecutionPolicy -Scope LocalMachine -ExecutionPolicy Default -Force
 Set-ExecutionPolicy -Scope MachinePolicy -ExecutionPolicy Default -Force        # Throws GPO error
 Set-ExecutionPolicy -Scope UserPolicy -ExecutionPolicy Default -Force           # Throws GPO error
 
+----------------------------------------------------------------------------------------------------
+
+
+
+
+Restricted
+The Restricted policy allows individual commands and cmdlets to be run but stops the running of 
+scripts altogether.
+
+
+AllSigned
+This requires that any script being run is signed by a trusted publisher. When set to AllSigned, even 
+scripts that you write yourself will have to be put through a validation process and signed before they 
+will be allowed to run.
+
+
+RemoteSigned
+RemoteSigned is the default policy in Windows Server 2022. For scripts that have been downloaded from 
+the internet, it requires that these scripts are signed with a digital signature from a publisher that you 
+trust. However, if you choose to create your own scripts, it will allow these local scripts to run without 
+requiring that digital signature.
+
+
+Unrestricted
+Scripts are allowed to run, signed or unsigned. You do still receive a warning prompt when running 
+scripts that have been downloaded from the internet.
+
+
+Bypass mode
+In Bypass mode, nothing is blocked and no warnings are given when you run scripts. In other words, 
+you’re on your own.
+
+
+
+
+
+Set-ExecutionPolicy RemoteSigned
+
+
+The location inside Group Policy for configuring PowerShell script execution policy 
+is Computer Configuration | Policies | Administrative Templates | Windows Components | Windows 
+PowerShell | Turn on script execution.
+
+shutdown /r /t 0
 
 
