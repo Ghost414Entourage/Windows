@@ -185,6 +185,26 @@ auditpol /get /category:*
 net accounts
 
 
+Get-Content ".\Scripts\ConfigFiles\DeltaForNonDomainJoined.txt"
+
+
+gpedit.msc
+
+
+Get-Content "C:\Users\Computer\Downloads\Windows11-SecurityBaseline\Windows 11 v26H2 Security Baseline v2\Scripts\ConfigFiles\DeltaForNonDomainJoined.txt"
+
+tree "$Baseline" /F /A
+
+
+schtasks.exe /Change /TN "\Microsoft\XblGameSave\XblGameSaveTask" /DISABLE
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
+
+
 
 
 
