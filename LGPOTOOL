@@ -362,6 +362,9 @@ Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Rec
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 
+Install all ADMX templates:
+
+
 Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Recurse -Filter *.admx -File | ForEach-Object {
     $Destination = Join-Path "C:\Windows\PolicyDefinitions" $_.Name
     if (-not (Test-Path $Destination)) {
@@ -376,6 +379,9 @@ Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Rec
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 
+Install all ADML language resources:
+
+
 Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Recurse -Filter *.adml -File | ForEach-Object {
     $Destination = Join-Path "C:\Windows\PolicyDefinitions\en-US" $_.Name
     if (-not (Test-Path $Destination)) {
@@ -388,6 +394,9 @@ Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Rec
 
 
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+Verify all 50 files:
 
 
 Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Recurse -File -Include *.admx,*.adml | ForEach-Object {
@@ -410,6 +419,9 @@ Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Rec
 
 
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+To check for duplicate ADMX namespaces:
 
 
 Get-ChildItem "C:\Windows\PolicyDefinitions" -Filter *.admx | ForEach-Object {
