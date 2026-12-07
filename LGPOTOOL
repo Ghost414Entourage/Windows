@@ -235,15 +235,181 @@ Get-Content "C:\Users\Computer\Downloads\STIG-GPO-Package\Support Files\DISA_GPO
 Get-Content "$STIG\Support Files\DISA_GPO_Baseline_Import.ps1"
 
 
+Get-Content "$env:USERPROFILE\Downloads\STIG-GPO-Package\Support Files\Sample_LGPO.bat"
+
+
+$LocalSTIG = "$env:USERPROFILE\Downloads\STIG-GPO-Package\Support Files\Local Policies\DoD Windows 11 v2r11\GPOs"
+
+
+Test-Path $LocalSTIG
+
+
+Get-ChildItem $LocalSTIG
+
+
+
+
+Get-ChildItem "$LocalSTIG" -Recurse -Filter gpreport.xml | ForEach-Object {
+    [xml]$Report = Get-Content $_.FullName -Raw
+    [PSCustomObject]@{
+        GUID = $_.Directory.Name
+        Policy = $Report.GPO.Name
+    }
+} | Format-Table -AutoSize
+
+
+
+
+Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\Support Files\Local Policies\DoD Windows 11 v2r11\GPOs" -Recurse -Filter gpreport.xml | ForEach-Object {
+    [xml]$Report = Get-Content $_.FullName -Raw
+    [PSCustomObject]@{
+        GUID = $_.Directory.Name
+        Policy = $Report.GPO.Name
+    }
+} | Format-Table -AutoSize
+
+
+
+
+LGPO.exe /v /g "$LocalSTIG"
+
+
+
+LGPO.exe /v /g "C:\Users\Computer\Downloads\STIG-GPO-Package\Support Files\Local Policies\DoD Windows 11 v2r11\GPOs"
+
+
+/v — verbose output.
+/g — imports GPO backups from the specified directory.
+
+
+
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+LGPO.exe /v /g ".\GPOs"
+
+
+LGPO.exe /v /g "C:\Users\Computer\Downloads\STIG-GPO-Package\DoD Windows 11 v2r11\GPOs"
+
+
+gpupdate /force
 
 
 
 
 
+Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\DoD Windows 11 v2r11\GPOs" -Recurse -Filter gpreport.xml | ForEach-Object {
+    [xml]$Report = Get-Content $_.FullName -Raw
+    [PSCustomObject]@{
+        GUID = $_.Directory.Name
+        Policy = $Report.GPO.Name
+    }
+} | Format-Table -AutoSize
 
 
 
 
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+LGPO.exe /v /g "C:\Users\Computer\Downloads\STIG-GPO-Package\DoD Microsoft Defender Antivirus STIG v2r10\GPOs"
+
+
+LGPO.exe /v /g "C:\Users\Computer\Downloads\STIG-GPO-Package\DoD Windows Defender Firewall v2r2\GPOs"
+
+
+LGPO.exe /v /g "C:\Users\Computer\Downloads\STIG-GPO-Package\DoD Microsoft Edge v2r5\GPOs"
+
+
+
+
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File "C:\Users\Computer\Downloads\STIG-GPO-Package\Support Files\DISA_GPO_Baseline_Import.ps1"
+
+
+
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+MSS Legacy
+
+Get-FileHash -Algorithm SHA256 -Path "C:\Windows\PolicyDefinitions\MSS-legacy.admx", "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates\Microsoft\MSS-legacy.admx" | Format-List
+
+
+Microsoft Security Guide
+
+Get-FileHash -Algorithm SHA256 -Path "C:\Windows\PolicyDefinitions\SecGuide.admx", "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates\Microsoft\SecGuide.admx" | Format-List
+
+
+MSS Legacy language resources
+
+Get-FileHash -Algorithm SHA256 -Path "C:\Windows\PolicyDefinitions\en-US\MSS-legacy.adml", "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates\Microsoft\en-US\MSS-legacy.adml" | Format-List
+
+
+Microsoft Security Guide language resources
+
+Get-FileHash -Algorithm SHA256 -Path "C:\Windows\PolicyDefinitions\en-US\SecGuide.adml", "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates\Microsoft\en-US\SecGuide.adml" | Format-List
+
+
+Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Recurse -File -Include *.admx,*.adml | Select-Object Name, Length, LastWriteTime | Format-Table -AutoSize
+
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Recurse -Filter *.admx -File | ForEach-Object {
+    $Destination = Join-Path "C:\Windows\PolicyDefinitions" $_.Name
+    if (-not (Test-Path $Destination)) {
+        Copy-Item $_.FullName -Destination $Destination
+        Write-Host "Installed: $($_.Name)" -ForegroundColor Green
+    } else {
+        Write-Host "Preserved existing: $($_.Name)" -ForegroundColor Yellow
+    }
+}
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Recurse -Filter *.adml -File | ForEach-Object {
+    $Destination = Join-Path "C:\Windows\PolicyDefinitions\en-US" $_.Name
+    if (-not (Test-Path $Destination)) {
+        Copy-Item $_.FullName -Destination $Destination
+        Write-Host "Installed: $($_.Name)" -ForegroundColor Green
+    } else {
+        Write-Host "Preserved existing: $($_.Name)" -ForegroundColor Yellow
+    }
+}
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+Get-ChildItem "C:\Users\Computer\Downloads\STIG-GPO-Package\ADMX Templates" -Recurse -File -Include *.admx,*.adml | ForEach-Object {
+    $Destination = if ($_.Extension -eq ".admx") {
+        Join-Path "C:\Windows\PolicyDefinitions" $_.Name
+    } else {
+        Join-Path "C:\Windows\PolicyDefinitions\en-US" $_.Name
+    }
+
+    [PSCustomObject]@{
+        Name = $_.Name
+        Installed = Test-Path $Destination
+        Identical = if (Test-Path $Destination) {
+            (Get-FileHash $_.FullName).Hash -eq (Get-FileHash $Destination).Hash
+        } else {
+            $false
+        }
+    }
+} | Format-Table -AutoSize
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 
 
