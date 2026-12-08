@@ -570,8 +570,18 @@ Get-ChildItem -Path "C:\Program Files\Dell","C:\Program Files (x86)\Dell" -Filte
 & "C:\Program Files\Dell\DELL System Update\DSU.exe" --non-interactive --ignore-signature
 
 
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
+Get-PSRepository -Name PSGallery
 
+Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery
+Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery -Verbose
+
+Repair-WinGetPackageManager -Force -Latest
+
+Get-InstalledModule Microsoft.WinGet.Client | Select-Object Name, Version, InstalledLocation, Repository
+
+Test-Path "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe"
 
 
 
