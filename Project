@@ -120,9 +120,15 @@ notepad Build_ADMX_Map.py
 
 
 
+
 import json
+import re
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
 
 BASE_DIR = Path(__file__).resolve().parent
 ADMX_DIR = Path(r"C:\Windows\PolicyDefinitions")
@@ -130,6 +136,7 @@ OUTPUT_FILE = BASE_DIR / "ADMX_Registry_Map.json"
 
 registry_map = []
 errors = []
+encoding_corrections = []
 seen = set()
 
 admx_files = sorted(ADMX_DIR.rglob("*.admx"))
@@ -137,10 +144,76 @@ admx_files = sorted(ADMX_DIR.rglob("*.admx"))
 print("=" * 65)
 print("MICROSOFT ADMX REGISTRY MAPPING TOOL")
 print("=" * 65)
+print(f"ADMX directory: {ADMX_DIR}")
 print(f"ADMX files found: {len(admx_files)}")
 
 
+# ============================================================
+# ADMX XML PARSER WITH ENCODING CORRECTION
+# ============================================================
+
+def parse_admx(admx_file):
+
+    try:
+        return ET.parse(admx_file).getroot()
+
+    except (LookupError, ET.ParseError):
+
+        raw = admx_file.read_bytes()
+
+        # UTF-16 with byte order mark
+        if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+            text = raw.decode("utf-16")
+            encoding = "UTF-16"
+
+        # UTF-16 Little Endian without BOM
+        elif raw.startswith(b"<\x00"):
+            text = raw.decode("utf-16-le")
+            encoding = "UTF-16 LE"
+
+        # UTF-16 Big Endian without BOM
+        elif raw.startswith(b"\x00<"):
+            text = raw.decode("utf-16-be")
+            encoding = "UTF-16 BE"
+
+        # UTF-8 with or without BOM
+        else:
+            text = raw.decode("utf-8-sig")
+            encoding = "UTF-8"
+
+        # Remove the original XML declaration after decoding.
+        # This resolves unsupported declarations such as
+        # encoding="unicode".
+
+        text = re.sub(
+            r"^\s*<\?xml\b[^?]*\?>",
+            "",
+            text,
+            count=1,
+            flags=re.IGNORECASE
+        )
+
+        root = ET.fromstring(text)
+
+        encoding_corrections.append({
+            "file": admx_file.name,
+            "detected_encoding": encoding
+        })
+
+        print(
+            f"[ENCODING CORRECTED] "
+            f"{admx_file.name} ({encoding})"
+        )
+
+        return root
+
+
+# ============================================================
+# REGISTRY MAPPING EXTRACTION
+# ============================================================
+
 def extract_values(element, inherited_key, policy, source):
+
     key = element.get("key", inherited_key)
     value_name = element.get("valueName")
 
@@ -148,6 +221,7 @@ def extract_values(element, inherited_key, policy, source):
     scope = policy.get("class", "")
 
     if key and value_name:
+
         identifier = (
             source,
             policy_name,
@@ -157,6 +231,7 @@ def extract_values(element, inherited_key, policy, source):
         )
 
         if identifier not in seen:
+
             seen.add(identifier)
 
             registry_map.append({
@@ -167,15 +242,29 @@ def extract_values(element, inherited_key, policy, source):
                 "source_file": source
             })
 
+    # Recursively inspect nested policy elements
     for child in element:
-        extract_values(child, key, policy, source)
 
+        extract_values(
+            child,
+            key,
+            policy,
+            source
+        )
+
+
+# ============================================================
+# PROCESS ALL ADMX FILES
+# ============================================================
 
 for admx_file in admx_files:
+
     try:
-        root = ET.parse(admx_file).getroot()
+
+        root = parse_admx(admx_file)
 
         for policy in root.findall(".//{*}policy"):
+
             extract_values(
                 policy,
                 policy.get("key", ""),
@@ -184,26 +273,69 @@ for admx_file in admx_files:
             )
 
     except Exception as error:
+
         errors.append({
             "file": admx_file.name,
             "error": str(error)
         })
 
+        print(f"[ERROR] {admx_file.name}: {error}")
+
+
+# ============================================================
+# GENERATE JSON DATABASE
+# ============================================================
 
 output = {
     "source_directory": str(ADMX_DIR),
     "admx_files_scanned": len(admx_files),
     "total_mappings": len(registry_map),
+    "encoding_corrections": encoding_corrections,
     "errors": errors,
     "registry_mappings": registry_map
 }
 
 with OUTPUT_FILE.open("w", encoding="utf-8") as file:
-    json.dump(output, file, indent=4, ensure_ascii=False)
 
+    json.dump(
+        output,
+        file,
+        indent=4,
+        ensure_ascii=False
+    )
+
+
+# ============================================================
+# DISPLAY SUMMARY
+# ============================================================
+
+print("\n" + "=" * 65)
+print("ADMX EXTRACTION SUMMARY")
+print("=" * 65)
+
+print(f"ADMX files found:            {len(admx_files)}")
 print(f"Registry mappings extracted: {len(registry_map)}")
-print(f"File parsing errors: {len(errors)}")
+print(f"Encoding corrections:        {len(encoding_corrections)}")
+print(f"File parsing errors:         {len(errors)}")
 print(f"Output: {OUTPUT_FILE}")
+
+
+# ============================================================
+# DISPLAY REMAINING ERRORS
+# ============================================================
+
+if errors:
+
+    print("\nREMAINING PARSING ERRORS")
+    print("-" * 65)
+
+    for error in errors:
+        print(f"{error['file']}: {error['error']}")
+
+
+# ============================================================
+# VALIDATE KNOWN CIS REGISTRY VALUE
+# ============================================================
 
 print("\nTEST: AuditClientDoesNotSupportEncryption")
 print("-" * 65)
@@ -215,10 +347,14 @@ matches = [
 ]
 
 if matches:
+
     for match in matches:
         print(json.dumps(match, indent=4))
+
 else:
+
     print("No matching registry value found.")
+
 
 print("\nADMX mapping complete.")
 
