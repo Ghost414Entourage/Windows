@@ -751,6 +751,1340 @@ python Correct_CIS_Rules.py
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
 
 
+$review = Get-Content "C:\CIS-LGPO\Manual_Review.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+
+$review | Group-Object -Property {
+    ($_.Number -split '\.')[0]
+} | Sort-Object { [int]$_.Name } | Format-Table Name, Count
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+$review | Where-Object {
+    $_.Number -like "18.*"
+} | Select-Object Number, Registry_Reference, Reason | Format-List
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+
+$admxMap = Get-Content "C:\CIS-LGPO\ADMX_Registry_Map.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+
+$targets = @(
+    "EnableCertPaddingCheck"
+    "Disabled"
+    "DisabledComponents"
+    "ScenarioExecutionEnabled"
+    "DisableAPISamping"
+    "AuditApplicationGuard"
+    "AllowCameraMicrophoneRedirection"
+    "AllowPersistence"
+    "SaveFilesToHost"
+    "AppHVSIClipboardSettings"
+    "AllowAppHVSI_ProviderSet"
+    "EnableFeeds"
+    "DisableWpad"
+    "DisableProxyAuthenticationSchemes"
+)
+
+foreach ($target in $targets) {
+
+    Write-Host "`n========================================"
+    Write-Host "Searching: $target"
+    Write-Host "========================================"
+
+    $matches = $admxMap.registry_mappings | Where-Object {
+        $_.value_name -eq $target
+    }
+
+    if ($matches) {
+
+        $matches | Select-Object `
+            policy_name,
+            scope,
+            registry_key,
+            value_name,
+            source_file | Format-List
+
+    } else {
+
+        Write-Host "NOT FOUND IN ADMX DATABASE" -ForegroundColor Yellow
+
+    }
+}
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+$admxMap = Get-Content "C:\CIS-LGPO\ADMX_Registry_Map.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+
+$targets = @(
+    "EnableCertPaddingCheck"
+    "Disabled"
+    "DisabledComponents"
+    "ScenarioExecutionEnabled"
+    "DisableAPISamping"
+    "AuditApplicationGuard"
+    "AllowCameraMicrophoneRedirection"
+    "AllowPersistence"
+    "SaveFilesToHost"
+    "AppHVSIClipboardSettings"
+    "AllowAppHVSI_ProviderSet"
+    "EnableFeeds"
+    "DisableWpad"
+    "DisableProxyAuthenticationSchemes"
+)
+
+$report = foreach ($target in $targets) {
+
+    ""
+    "============================================================"
+    "Searching: $target"
+    "============================================================"
+
+    $matches = $admxMap.registry_mappings | Where-Object {
+        $_.value_name -eq $target
+    }
+
+    if ($matches) {
+
+        $matches | Select-Object `
+            policy_name,
+            scope,
+            registry_key,
+            value_name,
+            source_file | Format-List | Out-String -Width 250
+
+    } else {
+
+        "NOT FOUND IN ADMX DATABASE"
+
+    }
+}
+
+$report | Out-File -FilePath "C:\CIS-LGPO\ADMX_Search_Results.txt" -Encoding UTF8 -Width 250
+
+notepad "C:\CIS-LGPO\ADMX_Search_Results.txt"
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+replace
+
+notepad C:\CIS-LGPO\Correct_CIS_Rules.py
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+import json
+import csv
+import re
+from pathlib import Path
+from collections import defaultdict, Counter
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent
+
+CIS_INPUT = BASE_DIR / "CIS_Rules.json"
+ADMX_INPUT = BASE_DIR / "ADMX_Registry_Map.json"
+
+CORRECTED_OUTPUT = BASE_DIR / "CIS_Rules_Corrected.json"
+REPORT_OUTPUT = BASE_DIR / "Corrections_Report.csv"
+REVIEW_OUTPUT = BASE_DIR / "Manual_Review.json"
+
+VERSION = "2.0"
+
+HIVE_PATTERN = re.compile(
+    r"\b(HKLM|HKCU|HKEY_LOCAL_MACHINE|HKEY_CURRENT_USER)\s*\\",
+    re.IGNORECASE
+)
+
+# Recognizable explanatory text following registry references
+BOUNDARY_PATTERN = re.compile(
+    r"\s+(?:"
+    r"Note\s*:|"
+    r"Important\s*:|"
+    r"32-bit subsystem\b|"
+    r"64-bit subsystem\b|"
+    r"Navigate to the UI Path\b|"
+    r"This group policy setting\b|"
+    r"The above registry\b"
+    r")",
+    re.IGNORECASE
+)
+
+corrections = []
+manual_review = []
+corrected_rules = set()
+section_counts = Counter()
+
+validated_count = 0
+registry_reference_count = 0
+rules_with_registry = 0
+
+# ============================================================
+# LOAD SOURCE FILES
+# ============================================================
+
+with CIS_INPUT.open("r", encoding="utf-8-sig") as file:
+    cis = json.load(file)
+
+with ADMX_INPUT.open("r", encoding="utf-8-sig") as file:
+    admx = json.load(file)
+
+rules = cis["recommendations"]
+mappings = admx["registry_mappings"]
+
+if admx.get("errors"):
+    raise RuntimeError("ADMX database contains parsing errors.")
+
+print("=" * 65)
+print(f"CIS REGISTRY CORRECTION ENGINE v{VERSION}")
+print("=" * 65)
+
+print(f"CIS recommendations: {len(rules)}")
+print(f"ADMX mappings:       {len(mappings)}")
+
+# ============================================================
+# NORMALIZATION
+# ============================================================
+
+def normalize(text):
+    # Remove whitespace for comparison only.
+    # Restore original spelling and spacing from ADMX.
+    return re.sub(r"\s+", "", text).casefold()
+
+# ============================================================
+# BUILD ADMX SEARCH INDEX
+# ============================================================
+
+def build_index(mappings):
+
+    index = defaultdict(dict)
+
+    for item in mappings:
+
+        scope = item["scope"].casefold()
+        key = item["registry_key"]
+        value_name = item["value_name"]
+
+        hives = []
+
+        if scope in ("machine", "both"):
+            hives.extend([
+                "HKLM",
+                "HKEY_LOCAL_MACHINE"
+            ])
+
+        if scope in ("user", "both"):
+            hives.extend([
+                "HKCU",
+                "HKEY_CURRENT_USER"
+            ])
+
+        identity = (
+            key.casefold(),
+            value_name.casefold()
+        )
+
+        for hive in hives:
+
+            reference = f"{hive}\\{key}:{value_name}"
+
+            index[normalize(reference)].setdefault(
+                identity,
+                item
+            )
+
+    return index
+
+
+index = build_index(mappings)
+
+print(f"Search index entries: {len(index)}")
+
+# ============================================================
+# IDENTIFY REGISTRY REFERENCE BOUNDARIES
+# ============================================================
+
+def candidate_references(segment, has_next):
+
+    candidates = []
+
+    def add_candidate(text):
+
+        text = text.rstrip()
+
+        if text and text not in candidates:
+            candidates.append(text)
+
+    # First try the complete registry reference.
+    add_candidate(segment)
+
+    # Detect recognizable explanatory text.
+    for match in BOUNDARY_PATTERN.finditer(segment):
+        add_candidate(segment[:match.start()])
+
+    # Remove connectors between registry references.
+    if has_next:
+
+        for candidate in list(candidates):
+
+            shorter = re.sub(
+                r"[,;]?\s+(?:and|or)\s*$",
+                "",
+                candidate,
+                flags=re.IGNORECASE
+            )
+
+            add_candidate(shorter)
+
+    # Test trailing punctuation separately.
+    for candidate in list(candidates):
+
+        add_candidate(
+            candidate.rstrip(".,;")
+        )
+
+    return candidates
+
+# ============================================================
+# FIND COMPLETE ADMX MAPPING
+# ============================================================
+
+def find_mapping(segment, has_next):
+
+    for candidate in candidate_references(
+        segment,
+        has_next
+    ):
+
+        matches = index.get(
+            normalize(candidate),
+            {}
+        )
+
+        if len(matches) == 1:
+
+            return (
+                candidate,
+                next(iter(matches.values())),
+                None
+            )
+
+        if len(matches) > 1:
+
+            return (
+                candidate,
+                None,
+                "Ambiguous ADMX match"
+            )
+
+    return (
+        segment.rstrip(),
+        None,
+        "No complete ADMX match"
+    )
+
+# ============================================================
+# CLASSIFY UNRESOLVED REFERENCES
+# ============================================================
+
+def review_reason(reference, number, reason):
+
+    if reason == "Ambiguous ADMX match":
+        return reason
+
+    if "<numeric value>" in reference.casefold():
+        return "Dynamic registry value name"
+
+    if ":\\\\*" in reference:
+        return "UNC registry value name / ADMX list"
+
+    if re.search(r"\{[^}]*\s+[^}]*\}", reference):
+        return "Possible broken GUID - requires validation"
+
+    section = number.split(".")[0]
+
+    if section in ("1", "2", "5", "9"):
+        return "Requires non-ADMX policy validation"
+
+    return "No complete ADMX mapping found"
+
+# ============================================================
+# PROCESS ALL CIS RECOMMENDATIONS
+# ============================================================
+
+for rule in rules:
+
+    number = str(rule.get("Number", ""))
+    title = rule.get("Title", "")
+    audit = rule.get("Audit", "")
+
+    section = number.split(".")[0]
+    section_counts[section] += 1
+
+    if not isinstance(audit, str) or not audit.strip():
+        continue
+
+    hits = list(HIVE_PATTERN.finditer(audit))
+
+    if not hits:
+        continue
+
+    rules_with_registry += 1
+
+    parts = [audit[:hits[0].start()]]
+
+    for position, hit in enumerate(hits):
+
+        registry_reference_count += 1
+
+        has_next = position + 1 < len(hits)
+
+        if has_next:
+            end = hits[position + 1].start()
+        else:
+            end = len(audit)
+
+        segment = audit[hit.start():end]
+
+        original, mapping, reason = find_mapping(
+            segment,
+            has_next
+        )
+
+        # Preserve unresolved references unchanged.
+        if mapping is None:
+
+            manual_review.append({
+                "Number": number,
+                "Title": title,
+                "Section": section,
+                "Registry_Reference": original,
+                "Reason": review_reason(
+                    original,
+                    number,
+                    reason
+                ),
+                "Audit": audit,
+                "Remediation": rule.get("Remediation", "")
+            })
+
+            parts.append(segment)
+            continue
+
+        validated_count += 1
+
+        hive = hit.group(1)
+        key = mapping["registry_key"]
+        value_name = mapping["value_name"]
+
+        corrected = f"{hive}\\{key}:{value_name}"
+
+        # Ignore capitalization-only differences.
+        if original.casefold() == corrected.casefold():
+
+            parts.append(segment)
+            continue
+
+        corrections.append({
+            "Number": number,
+            "Title": title,
+            "Original": original,
+            "Corrected": corrected,
+            "ADMX_File": mapping["source_file"],
+            "ADMX_Policy": mapping["policy_name"],
+            "Scope": mapping["scope"]
+        })
+
+        corrected_rules.add(number)
+
+        print(f"\n[CORRECTED] {number}")
+        print(f"  Before: {original}")
+        print(f"  After:  {corrected}")
+        print(f"  Source: {mapping['source_file']}")
+
+        # Preserve explanatory text after the reference.
+        parts.append(
+            corrected + segment[len(original):]
+        )
+
+    rule["Audit"] = "".join(parts)
+
+# ============================================================
+# SAVE CORRECTED JSON
+# ============================================================
+
+with CORRECTED_OUTPUT.open("w", encoding="utf-8") as file:
+
+    json.dump(
+        cis,
+        file,
+        indent=4,
+        ensure_ascii=False
+    )
+
+# ============================================================
+# SAVE CORRECTIONS REPORT
+# ============================================================
+
+report_fields = [
+    "Number",
+    "Title",
+    "Original",
+    "Corrected",
+    "ADMX_File",
+    "ADMX_Policy",
+    "Scope"
+]
+
+with REPORT_OUTPUT.open(
+    "w",
+    newline="",
+    encoding="utf-8-sig"
+) as file:
+
+    writer = csv.DictWriter(
+        file,
+        fieldnames=report_fields
+    )
+
+    writer.writeheader()
+    writer.writerows(corrections)
+
+# ============================================================
+# SAVE MANUAL REVIEW REPORT
+# ============================================================
+
+with REVIEW_OUTPUT.open("w", encoding="utf-8") as file:
+
+    json.dump(
+        manual_review,
+        file,
+        indent=4,
+        ensure_ascii=False
+    )
+
+# ============================================================
+# SUMMARY
+# ============================================================
+
+print("\n" + "=" * 65)
+print("CIS REGISTRY CORRECTION SUMMARY")
+print("=" * 65)
+
+print(f"Total CIS recommendations:      {len(rules)}")
+print(f"Rules with registry references: {rules_with_registry}")
+print(f"Rules without detected refs:    {len(rules) - rules_with_registry}")
+print(f"Registry references detected:   {registry_reference_count}")
+print(f"ADMX-validated references:      {validated_count}")
+print(f"Registry corrections made:      {len(corrections)}")
+print(f"Unique CIS rules corrected:     {len(corrected_rules)}")
+print(f"References requiring review:    {len(manual_review)}")
+
+# ============================================================
+# DISPLAY ALL SECTIONS PROCESSED
+# ============================================================
+
+print("\nBENCHMARK SECTIONS PROCESSED")
+print("-" * 65)
+
+for section, count in sorted(
+    section_counts.items(),
+    key=lambda item: (
+        int(item[0]) if item[0].isdigit() else 999
+    )
+):
+
+    print(f"Section {section:<5} {count:>5} rules")
+
+# ============================================================
+# UNRESOLVED REFERENCES BY REASON
+# ============================================================
+
+print("\nUNRESOLVED REFERENCES BY REASON")
+print("-" * 65)
+
+reason_counts = Counter(
+    item["Reason"] for item in manual_review
+)
+
+for reason, count in reason_counts.most_common():
+
+    print(f"{count:>4}  {reason}")
+
+# ============================================================
+# UNRESOLVED REFERENCES BY SECTION
+# ============================================================
+
+print("\nUNRESOLVED REFERENCES BY SECTION")
+print("-" * 65)
+
+review_sections = Counter(
+    item["Section"] for item in manual_review
+)
+
+for section, count in sorted(
+    review_sections.items(),
+    key=lambda item: (
+        int(item[0]) if item[0].isdigit() else 999
+    )
+):
+
+    print(f"Section {section:<5} {count:>5} references")
+
+# ============================================================
+# VALIDATE KNOWN TEST CASES
+# ============================================================
+
+test_rules = [
+    "18.4.3",
+    "18.6.7.1",
+    "18.9.49.11.1",
+    "18.10.3.1"
+]
+
+for rule in rules:
+
+    if rule.get("Number") in test_rules:
+
+        print(f"\nTEST RULE: {rule['Number']}")
+        print("-" * 65)
+        print(rule.get("Audit", ""))
+
+# ============================================================
+# OUTPUT FILES
+# ============================================================
+
+print("\nOUTPUT FILES")
+print("-" * 65)
+
+print(CORRECTED_OUTPUT)
+print(REPORT_OUTPUT)
+print(REVIEW_OUTPUT)
+
+print("\nOriginal CIS_Rules.json preserved.")
+print("No Windows security settings were modified.")
+print("Correction process complete.")
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+python Correct_CIS_Rules.py | Tee-Object -FilePath "C:\CIS-LGPO\Correction_Results_V2.txt"
+
+notepad "C:\CIS-LGPO\Correction_Results_V2.txt"
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+$review = Get-Content "C:\CIS-LGPO\Manual_Review.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+
+$report = $review | Where-Object {
+    $_.Number -like "18.*"
+} | Select-Object `
+    Number,
+    Title,
+    Reason,
+    Registry_Reference,
+    Audit,
+    Remediation |
+    Format-List |
+    Out-String -Width 300
+
+$report | Out-File "C:\CIS-LGPO\Section18_Unresolved.txt" -Encoding UTF8
+
+notepad "C:\CIS-LGPO\Section18_Unresolved.txt"
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+
+$searchPaths = @(
+    "C:\Windows\PolicyDefinitions"
+    "C:\Users\Computer\Downloads"
+    "C:\CIS-LGPO"
+)
+
+$templates = @(
+    "P2P-pnrp.admx"
+    "NetworkProvider.admx"
+    "DeviceInstallation.admx"
+    "PerformancePerftrack.admx"
+    "AppDeviceInventory.admx"
+    "AppHVSI.admx"
+    "Feeds.admx"
+    "CIS.admx"
+    "Configure-IPv6-Components-KB929852.admx"
+)
+
+$report = & {
+
+    "============================================================"
+    "WINDOWS VERSION"
+    "============================================================"
+
+    Get-ItemProperty `
+        "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" |
+        Select-Object ProductName, EditionID, DisplayVersion,
+                      CurrentBuild, UBR |
+        Format-List | Out-String
+
+    "============================================================"
+    "ADMX TEMPLATE INVENTORY"
+    "============================================================"
+
+    $files = Get-ChildItem `
+        -Path $searchPaths `
+        -Filter "*.admx" `
+        -Recurse -File `
+        -ErrorAction SilentlyContinue
+
+    foreach ($template in $templates) {
+
+        ""
+        "Searching: $template"
+
+        $matches = $files | Where-Object {
+            $_.Name -eq $template
+        }
+
+        if ($matches) {
+            $matches.FullName
+        } else {
+            "NOT FOUND"
+        }
+    }
+}
+
+$report | Out-File `
+    "C:\CIS-LGPO\Missing_ADMX_Report.txt" `
+    -Encoding UTF8 -Width 300
+
+notepad "C:\CIS-LGPO\Missing_ADMX_Report.txt"
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+cd C:\CIS-LGPO
+notepad Generate_GptTmpl.py
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+
+import json
+from pathlib import Path
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent
+INPUT_FILE = BASE_DIR / "CIS_Rules_Corrected.json"
+OUTPUT_DIR = BASE_DIR / "LGPO_Output" / "Draft"
+OUTPUT_FILE = OUTPUT_DIR / "GptTmpl.inf"
+
+# ============================================================
+# LOAD CIS RECOMMENDATIONS
+# ============================================================
+
+with INPUT_FILE.open("r", encoding="utf-8-sig") as file:
+    cis = json.load(file)
+
+rules = cis["recommendations"]
+
+print("=" * 65)
+print("CIS SECURITY TEMPLATE GENERATOR")
+print("=" * 65)
+
+print(f"CIS recommendations loaded: {len(rules)}")
+
+# ============================================================
+# FIND AND CHECK FIRST TEST RULE
+# ============================================================
+
+matches = [
+    rule for rule in rules
+    if rule.get("Number") == "2.3.9.1"
+]
+
+if len(matches) != 1:
+    raise RuntimeError("Expected exactly one rule 2.3.9.1")
+
+rule = matches[0]
+
+expected_reference = (
+    r"HKLM\SYSTEM\CurrentControlSet\Services"
+    r"\LanManServer\Parameters:AutoDisconnect"
+)
+
+audit = rule.get("Audit", "")
+remediation = rule.get("Remediation", "")
+
+if expected_reference.casefold() not in audit.casefold():
+    raise RuntimeError("Registry mapping does not match.")
+
+if "REG_DWORD value of 15 or less" not in audit:
+    raise RuntimeError("Expected registry type or value not found.")
+
+if "Security Options" not in remediation:
+    raise RuntimeError("Unexpected policy category.")
+
+# ============================================================
+# SECURITY TEMPLATE SECTIONS
+# ============================================================
+
+system_access = []
+privilege_rights = []
+registry_values = []
+service_general_setting = []
+
+# CIS 2.3.9.1
+registry_values.append(
+    r"MACHINE\System\CurrentControlSet\Services"
+    r"\LanManServer\Parameters\AutoDisconnect=4,15"
+)
+
+print("\n[GENERATED] CIS 2.3.9.1")
+print(f"Policy: {rule['Title']}")
+print("Data type: REG_DWORD")
+print("Enforcement value: 15")
+
+# ============================================================
+# BUILD SECURITY TEMPLATE
+# ============================================================
+
+lines = [
+    "[Unicode]",
+    "Unicode=yes",
+    "",
+    "[Version]",
+    'signature="$CHICAGO$"',
+    "Revision=1",
+    ""
+]
+
+sections = {
+    "System Access": system_access,
+    "Privilege Rights": privilege_rights,
+    "Registry Values": registry_values,
+    "Service General Setting": service_general_setting
+}
+
+for section, entries in sections.items():
+
+    if entries:
+
+        lines.append(f"[{section}]")
+        lines.extend(entries)
+        lines.append("")
+
+# ============================================================
+# SAVE SECURITY TEMPLATE
+# ============================================================
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+with OUTPUT_FILE.open(
+    "w",
+    encoding="utf-16",
+    newline="\r\n"
+) as file:
+    file.write("\n".join(lines) + "\n")
+
+# ============================================================
+# SUMMARY
+# ============================================================
+
+print("\n" + "=" * 65)
+print("SECURITY TEMPLATE GENERATION SUMMARY")
+print("=" * 65)
+
+print(f"System Access entries:     {len(system_access)}")
+print(f"Privilege Rights entries:  {len(privilege_rights)}")
+print(f"Registry Values entries:   {len(registry_values)}")
+print(f"Service entries:           {len(service_general_setting)}")
+
+print(f"\nOutput: {OUTPUT_FILE}")
+print("Encoding: UTF-16 with BOM")
+print("\nDraft security template generated.")
+print("No Windows security settings were modified.")
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+python Generate_GptTmpl.py
+
+notepad "C:\CIS-LGPO\LGPO_Output\Draft\GptTmpl.inf"
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+$cis = Get-Content "C:\CIS-LGPO\CIS_Rules_Corrected.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+
+$cis.recommendations |
+    Where-Object { $_.Number -like "1.*" } |
+    Select-Object Number,
+        Title,
+        'Profile Applicability',
+        Audit,
+        Remediation,
+        'Default Value' |
+    Format-List |
+    Out-String -Width 300 |
+    Out-File "C:\CIS-LGPO\Section1_AccountPolicies.txt" -Encoding UTF8
+
+notepad "C:\CIS-LGPO\Section1_AccountPolicies.txt"
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+cd C:\CIS-LGPO
+notepad Generate_GptTmpl.py
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+
+import json
+from pathlib import Path
+from collections import Counter
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+VERSION = "2.0"
+
+BASE_DIR = Path(__file__).resolve().parent
+INPUT_FILE = BASE_DIR / "CIS_Rules_Corrected.json"
+OUTPUT_DIR = BASE_DIR / "LGPO_Output" / "Draft"
+OUTPUT_FILE = OUTPUT_DIR / "GptTmpl.inf"
+
+# ============================================================
+# LOAD CIS RECOMMENDATIONS
+# ============================================================
+
+with INPUT_FILE.open("r", encoding="utf-8-sig") as file:
+    cis = json.load(file)
+
+rules = cis["recommendations"]
+
+rule_numbers = Counter(
+    rule.get("Number") for rule in rules
+)
+
+duplicates = [
+    number for number, count in rule_numbers.items()
+    if count > 1
+]
+
+if duplicates:
+    raise RuntimeError(f"Duplicate CIS rule IDs: {duplicates}")
+
+rule_index = {
+    rule["Number"]: rule
+    for rule in rules
+}
+
+print("=" * 65)
+print(f"CIS SECURITY TEMPLATE GENERATOR v{VERSION}")
+print("=" * 65)
+
+print(f"CIS recommendations loaded: {len(rules)}")
+
+# ============================================================
+# SECURITY TEMPLATE SECTIONS
+# ============================================================
+
+system_access = {}
+privilege_rights = {}
+registry_values = {}
+service_general_setting = []
+
+generated_rules = []
+
+# ============================================================
+# VALIDATE CIS SOURCE RULE
+# ============================================================
+
+def get_rule(number, expected_title, expected_requirement):
+
+    rule = rule_index.get(number)
+
+    if rule is None:
+        raise RuntimeError(f"Missing CIS rule: {number}")
+
+    title = rule.get("Title", "")
+    remediation = rule.get("Remediation", "")
+    profile = rule.get("Profile Applicability", "")
+
+    if expected_title.casefold() not in title.casefold():
+        raise RuntimeError(
+            f"Unexpected policy title for {number}: {title}"
+        )
+
+    if expected_requirement.casefold() not in title.casefold():
+        raise RuntimeError(
+            f"Unexpected CIS requirement for {number}: {title}"
+        )
+
+    if "Level 1 (L1)" not in profile:
+        raise RuntimeError(f"Unexpected profile for {number}")
+
+    if not remediation.strip():
+        raise RuntimeError(
+            f"Missing remediation for {number}"
+        )
+
+    return rule
+
+
+# ============================================================
+# ADD SYSTEM ACCESS POLICY
+# ============================================================
+
+def add_system_access(
+    number,
+    expected_title,
+    expected_requirement,
+    parameter,
+    value
+):
+
+    rule = get_rule(
+        number,
+        expected_title,
+        expected_requirement
+    )
+
+    if "Account Policies" not in rule["Remediation"]:
+        raise RuntimeError(
+            f"Unexpected policy category for {number}"
+        )
+
+    if parameter in system_access:
+        raise RuntimeError(
+            f"Duplicate System Access parameter: {parameter}"
+        )
+
+    system_access[parameter] = value
+    generated_rules.append(number)
+
+    print(f"\n[GENERATED] {number}")
+    print(f"  Policy: {rule['Title']}")
+    print("  Section: System Access")
+    print(f"  Configuration: {parameter} = {value}")
+
+
+# ============================================================
+# ADD REGISTRY SECURITY POLICY
+# ============================================================
+
+def add_registry_value(
+    number,
+    expected_title,
+    expected_requirement,
+    registry_reference,
+    expected_audit,
+    registry_type,
+    value
+):
+
+    rule = get_rule(
+        number,
+        expected_title,
+        expected_requirement
+    )
+
+    audit = rule.get("Audit", "")
+
+    if registry_reference.casefold() not in audit.casefold():
+        raise RuntimeError(
+            f"Registry mapping mismatch for {number}"
+        )
+
+    if expected_audit.casefold() not in audit.casefold():
+        raise RuntimeError(
+            f"Registry data requirement mismatch for {number}"
+        )
+
+    key, value_name = registry_reference.split(":", 1)
+
+    if not key.upper().startswith("HKLM\\"):
+        raise RuntimeError(
+            f"Unsupported registry hive for {number}"
+        )
+
+    inf_key = "MACHINE\\" + key[5:] + "\\" + value_name
+
+    if inf_key.casefold() in {
+        existing.casefold()
+        for existing in registry_values
+    }:
+        raise RuntimeError(
+            f"Duplicate registry configuration: {inf_key}"
+        )
+
+    registry_values[inf_key] = f"{registry_type},{value}"
+    generated_rules.append(number)
+
+    print(f"\n[GENERATED] {number}")
+    print(f"  Policy: {rule['Title']}")
+    print("  Section: Registry Values")
+    print(f"  Configuration: {inf_key}={registry_type},{value}")
+
+
+# ============================================================
+# SECTION 1.1 - PASSWORD POLICY
+# ============================================================
+
+add_system_access(
+    "1.1.1",
+    "Enforce password history",
+    "24 or more password(s)",
+    "PasswordHistorySize",
+    24
+)
+
+add_system_access(
+    "1.1.2",
+    "Maximum password age",
+    "365 or fewer days, but not 0",
+    "MaximumPasswordAge",
+    365
+)
+
+add_system_access(
+    "1.1.3",
+    "Minimum password age",
+    "1 or more day(s)",
+    "MinimumPasswordAge",
+    1
+)
+
+add_system_access(
+    "1.1.4",
+    "Minimum password length",
+    "14 or more character(s)",
+    "MinimumPasswordLength",
+    14
+)
+
+add_system_access(
+    "1.1.5",
+    "Password must meet complexity requirements",
+    "Enabled",
+    "PasswordComplexity",
+    1
+)
+
+# Registry-backed password policy
+add_registry_value(
+    "1.1.6",
+    "Relax minimum password length limits",
+    "Enabled",
+    r"HKLM\System\CurrentControlSet\Control\SAM:RelaxMinimumPasswordLengthLimits",
+    "REG_DWORD value of 1.",
+    4,
+    1
+)
+
+add_system_access(
+    "1.1.7",
+    "Store passwords using reversible encryption",
+    "Disabled",
+    "ClearTextPassword",
+    0
+)
+
+# ============================================================
+# SECTION 1.2 - ACCOUNT LOCKOUT POLICY
+# ============================================================
+
+add_system_access(
+    "1.2.1",
+    "Account lockout duration",
+    "15 or more minute(s)",
+    "LockoutDuration",
+    15
+)
+
+add_system_access(
+    "1.2.2",
+    "Account lockout threshold",
+    "5 or fewer invalid logon attempt(s), but not 0",
+    "LockoutBadCount",
+    5
+)
+
+add_system_access(
+    "1.2.3",
+    "Allow Administrator account lockout",
+    "Enabled",
+    "AllowAdministratorLockout",
+    1
+)
+
+add_system_access(
+    "1.2.4",
+    "Reset account lockout counter after",
+    "15 or more minute(s)",
+    "ResetLockoutCount",
+    15
+)
+
+# ============================================================
+# SECTION 2.3 - SECURITY OPTIONS
+# ============================================================
+
+# Preserve our original test rule.
+
+add_registry_value(
+    "2.3.9.1",
+    "Amount of idle time required before suspending session",
+    "15 or fewer minute(s)",
+    r"HKLM\SYSTEM\CurrentControlSet\Services\LanManServer\Parameters:AutoDisconnect",
+    "REG_DWORD value of 15 or less",
+    4,
+    15
+)
+
+# ============================================================
+# VALIDATE ACCOUNT POLICY RELATIONSHIPS
+# ============================================================
+
+if system_access["MinimumPasswordAge"] >= \
+        system_access["MaximumPasswordAge"]:
+
+    raise RuntimeError(
+        "Minimum password age must be less than maximum age."
+    )
+
+if system_access["ResetLockoutCount"] > \
+        system_access["LockoutDuration"]:
+
+    raise RuntimeError(
+        "Reset lockout counter exceeds lockout duration."
+    )
+
+if system_access["LockoutBadCount"] <= 0:
+
+    raise RuntimeError(
+        "Account lockout threshold must not be zero."
+    )
+
+# ============================================================
+# BUILD SECURITY TEMPLATE
+# ============================================================
+
+lines = [
+    "[Unicode]",
+    "Unicode=yes",
+    "",
+    "[Version]",
+    'signature="$CHICAGO$"',
+    "Revision=1",
+    ""
+]
+
+sections = {
+    "System Access": system_access,
+    "Privilege Rights": privilege_rights,
+    "Registry Values": registry_values
+}
+
+for section, entries in sections.items():
+
+    if entries:
+
+        lines.append(f"[{section}]")
+
+        for parameter, value in entries.items():
+            lines.append(f"{parameter}={value}")
+
+        lines.append("")
+
+if service_general_setting:
+
+    lines.append("[Service General Setting]")
+    lines.extend(service_general_setting)
+    lines.append("")
+
+# ============================================================
+# SAVE SECURITY TEMPLATE
+# ============================================================
+
+OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+
+with OUTPUT_FILE.open(
+    "w",
+    encoding="utf-16",
+    newline="\r\n"
+) as file:
+
+    file.write("\n".join(lines) + "\n")
+
+# ============================================================
+# GENERATION SUMMARY
+# ============================================================
+
+print("\n" + "=" * 65)
+print("SECURITY TEMPLATE GENERATION SUMMARY")
+print("=" * 65)
+
+print(f"Total CIS recommendations: {len(rules)}")
+print(f"Rules generated:           {len(generated_rules)}")
+print(f"Rules not generated:       {len(rules) - len(generated_rules)}")
+
+print("\nSECURITY TEMPLATE ENTRIES")
+print("-" * 65)
+
+print(f"System Access:      {len(system_access)}")
+print(f"Privilege Rights:   {len(privilege_rights)}")
+print(f"Registry Values:    {len(registry_values)}")
+print(f"Service Settings:   {len(service_general_setting)}")
+
+print("\nGENERATED CIS RULES")
+print("-" * 65)
+
+for number in generated_rules:
+    print(number)
+
+print(f"\nOutput: {OUTPUT_FILE}")
+print("Encoding: UTF-16 with BOM")
+
+print("\nDraft security template generated.")
+print("Original CIS JSON preserved.")
+print("No Windows security settings were modified.")
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+python Generate_GptTmpl.py
+
+notepad "C:\CIS-LGPO\LGPO_Output\Draft\GptTmpl.inf"
+
+secedit /validate "C:\CIS-LGPO\LGPO_Output\Draft\GptTmpl.inf"
+
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+
+
+
 
 
 
