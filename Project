@@ -1,0 +1,247 @@
+mkdir C:\CIS-LGPO
+
+
+cd C:\CIS-LGPO
+
+
+python -m venv .venv
+
+
+Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope Process
+
+
+.\.venv\Scripts\Activate.ps1
+
+
+Get-ChildItem -LiteralPath "C:\Users\Computer\Downloads" -Force
+
+
+Get-LocalUser
+
+Get-ChildItem C:\Users -Force
+whoami
+$env:USERPROFILE
+runas /user:".\Computer" "powershell.exe"
+$cred = Get-Credential -UserName "$env:COMPUTERNAME\Computer" -Message "Enter your account password"
+
+
+
+Move-Item -LiteralPath "C:\Users\Computer\Downloads\CIS_Microsoft_Windows_11_Stand-alone_Benchmark_v5.0.1.pdf" -Destination "C:\CIS-LGPO"
+
+
+Move-Item -LiteralPath "C:\Users\Computer\Downloads\cisbenchmarkconverter-main.zip" -Destination "C:\CIS-LGPO"
+
+
+Expand-Archive -LiteralPath "C:\CIS-LGPO\cisbenchmarkconverter-main.zip" -DestinationPath "C:\CIS-LGPO"
+
+
+Rename-Item -Path "C:\CIS-LGPO\cisbenchmarkconverter-main" -NewName "cisbenchmarkconverter"
+
+
+Remove-Item -LiteralPath "C:\CIS-LGPO\cisbenchmarkconverter-main.zip"
+
+
+Get-ChildItem -LiteralPath "C:\CIS-LGPO" -Force
+
+
+cd C:\CIS-LGPO\cisbenchmarkconverter
+
+
+python -m pip install --upgrade pip
+
+
+python -m pip install -r requirements.txt
+
+
+python -m pip list
+
+
+Get-ChildItem -Force
+
+
+Invoke-Item "C:\CIS-LGPO\CIS_Microsoft_Windows_11_Stand-alone_Benchmark_v5.0.1.pdf"
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+python cis_benchmark_converter.py `
+    -i "C:\CIS-LGPO\CIS_Microsoft_Windows_11_Stand-alone_Benchmark_v5.0.1.pdf" `
+    -o "C:\CIS-LGPO\CIS_Rules.json" `
+    -f json `
+    --start_page 2 `
+    --log_level INFO
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+$rules = Get-Content "C:\CIS-LGPO\CIS_Rules.json" -Raw | ConvertFrom-Json
+
+$rules.Count
+
+$rules[0].PSObject.Properties.Name
+
+$rules[0] | ConvertTo-Json -Depth 2
+
+$cis = Get-Content "C:\CIS-LGPO\CIS_Rules.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+
+$rules = $cis.recommendations
+
+$cis.document_title
+$cis.document_version
+
+$rules.Count
+
+
+
+$cis = Get-Content "C:\CIS-LGPO\CIS_Rules.json" -Raw -Encoding UTF8 | ConvertFrom-Json
+$rules = $cis.recommendations
+$rules[0].PSObject.Properties.Name
+
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+$admx = Get-ChildItem -Path "C:\Windows\PolicyDefinitions" -Filter "*.admx" -File -Recurse
+
+$admx.Count
+
+$admx | Measure-Object -Property Length -Sum
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+cd C:\CIS-LGPO
+
+notepad Build_ADMX_Map.py
+
+
+==============================================================================
+
+
+
+import json
+import xml.etree.ElementTree as ET
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent
+ADMX_DIR = Path(r"C:\Windows\PolicyDefinitions")
+OUTPUT_FILE = BASE_DIR / "ADMX_Registry_Map.json"
+
+registry_map = []
+errors = []
+seen = set()
+
+admx_files = sorted(ADMX_DIR.rglob("*.admx"))
+
+print("=" * 65)
+print("MICROSOFT ADMX REGISTRY MAPPING TOOL")
+print("=" * 65)
+print(f"ADMX files found: {len(admx_files)}")
+
+
+def extract_values(element, inherited_key, policy, source):
+    key = element.get("key", inherited_key)
+    value_name = element.get("valueName")
+
+    policy_name = policy.get("name", "")
+    scope = policy.get("class", "")
+
+    if key and value_name:
+        identifier = (
+            source,
+            policy_name,
+            scope,
+            key.casefold(),
+            value_name.casefold()
+        )
+
+        if identifier not in seen:
+            seen.add(identifier)
+
+            registry_map.append({
+                "policy_name": policy_name,
+                "scope": scope,
+                "registry_key": key,
+                "value_name": value_name,
+                "source_file": source
+            })
+
+    for child in element:
+        extract_values(child, key, policy, source)
+
+
+for admx_file in admx_files:
+    try:
+        root = ET.parse(admx_file).getroot()
+
+        for policy in root.findall(".//{*}policy"):
+            extract_values(
+                policy,
+                policy.get("key", ""),
+                policy,
+                admx_file.name
+            )
+
+    except Exception as error:
+        errors.append({
+            "file": admx_file.name,
+            "error": str(error)
+        })
+
+
+output = {
+    "source_directory": str(ADMX_DIR),
+    "admx_files_scanned": len(admx_files),
+    "total_mappings": len(registry_map),
+    "errors": errors,
+    "registry_mappings": registry_map
+}
+
+with OUTPUT_FILE.open("w", encoding="utf-8") as file:
+    json.dump(output, file, indent=4, ensure_ascii=False)
+
+print(f"Registry mappings extracted: {len(registry_map)}")
+print(f"File parsing errors: {len(errors)}")
+print(f"Output: {OUTPUT_FILE}")
+
+print("\nTEST: AuditClientDoesNotSupportEncryption")
+print("-" * 65)
+
+matches = [
+    entry for entry in registry_map
+    if entry["value_name"].casefold()
+    == "AuditClientDoesNotSupportEncryption".casefold()
+]
+
+if matches:
+    for match in matches:
+        print(json.dumps(match, indent=4))
+else:
+    print("No matching registry value found.")
+
+print("\nADMX mapping complete.")
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
