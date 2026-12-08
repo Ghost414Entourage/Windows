@@ -361,6 +361,397 @@ print("\nADMX mapping complete.")
 
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
 
+python Build_ADMX_Map.py
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+notepad C:\CIS-LGPO\Correct_CIS_Rules.py
+
+
+==============================================================================
+
+
+
+import json
+import csv
+import re
+from pathlib import Path
+from collections import defaultdict
+
+# ============================================================
+# CONFIGURATION
+# ============================================================
+
+BASE_DIR = Path(__file__).resolve().parent
+
+CIS_INPUT = BASE_DIR / "CIS_Rules.json"
+ADMX_INPUT = BASE_DIR / "ADMX_Registry_Map.json"
+
+CORRECTED_OUTPUT = BASE_DIR / "CIS_Rules_Corrected.json"
+REPORT_OUTPUT = BASE_DIR / "Corrections_Report.csv"
+REVIEW_OUTPUT = BASE_DIR / "Manual_Review.json"
+
+HIVE_PATTERN = re.compile(
+    r"\b(HKLM|HKCU|HKEY_LOCAL_MACHINE|HKEY_CURRENT_USER)\s*\\",
+    re.IGNORECASE
+)
+
+corrections = []
+manual_review = []
+corrected_rules = set()
+
+validated_count = 0
+registry_reference_count = 0
+rules_with_registry = 0
+
+
+# ============================================================
+# LOAD SOURCE FILES
+# ============================================================
+
+with CIS_INPUT.open("r", encoding="utf-8-sig") as file:
+    cis = json.load(file)
+
+with ADMX_INPUT.open("r", encoding="utf-8-sig") as file:
+    admx = json.load(file)
+
+rules = cis["recommendations"]
+mappings = admx["registry_mappings"]
+
+if admx.get("errors"):
+    raise RuntimeError("ADMX database contains parsing errors.")
+
+print("=" * 65)
+print("CIS REGISTRY NORMALIZATION AND VALIDATION")
+print("=" * 65)
+
+print(f"CIS recommendations: {len(rules)}")
+print(f"ADMX mappings:       {len(mappings)}")
+
+
+# ============================================================
+# NORMALIZATION FUNCTION
+# ============================================================
+
+def normalize(text):
+    """
+    Remove whitespace and ignore case for comparison only.
+    Original registry names are restored from ADMX.
+    """
+
+    return re.sub(r"\s+", "", text).casefold()
+
+
+# ============================================================
+# BUILD SEARCHABLE ADMX INDEX
+# ============================================================
+
+def build_index(mappings):
+
+    index = defaultdict(dict)
+
+    for item in mappings:
+
+        scope = item["scope"].casefold()
+        key = item["registry_key"]
+        value_name = item["value_name"]
+
+        hives = []
+
+        if scope in ("machine", "both"):
+            hives.extend([
+                "HKLM",
+                "HKEY_LOCAL_MACHINE"
+            ])
+
+        if scope in ("user", "both"):
+            hives.extend([
+                "HKCU",
+                "HKEY_CURRENT_USER"
+            ])
+
+        identity = (
+            key.casefold(),
+            value_name.casefold()
+        )
+
+        for hive in hives:
+
+            reference = f"{hive}\\{key}:{value_name}"
+
+            index[normalize(reference)].setdefault(
+                identity,
+                item
+            )
+
+    return index
+
+
+index = build_index(mappings)
+
+print(f"Search index entries: {len(index)}")
+
+
+# ============================================================
+# FIND COMPLETE REGISTRY MAPPING
+# ============================================================
+
+def find_mapping(segment, has_next):
+
+    text = segment.rstrip()
+    variants = [text]
+
+    # Handle connectors between multiple registry references.
+    if has_next:
+
+        shorter = re.sub(
+            r"[,;]?\s+(?:and|or)\s*$",
+            "",
+            text,
+            flags=re.IGNORECASE
+        ).rstrip()
+
+        if shorter != text:
+            variants.append(shorter)
+
+    # Handle punctuation following a registry reference.
+    for candidate in list(variants):
+
+        shorter = candidate.rstrip(".,;").rstrip()
+
+        if shorter != candidate:
+            variants.append(shorter)
+
+    # Require a unique, complete ADMX match.
+    for candidate in variants:
+
+        matches = index.get(normalize(candidate), {})
+
+        if len(matches) == 1:
+
+            return (
+                candidate,
+                next(iter(matches.values())),
+                None
+            )
+
+        if len(matches) > 1:
+
+            return (
+                candidate,
+                None,
+                "Ambiguous ADMX match"
+            )
+
+    return text, None, "No complete ADMX match"
+
+
+# ============================================================
+# PROCESS ALL CIS RECOMMENDATIONS
+# ============================================================
+
+for rule in rules:
+
+    number = rule.get("Number", "")
+    title = rule.get("Title", "")
+    audit = rule.get("Audit", "")
+
+    if not isinstance(audit, str) or not audit.strip():
+        continue
+
+    hits = list(HIVE_PATTERN.finditer(audit))
+
+    if not hits:
+        continue
+
+    rules_with_registry += 1
+
+    parts = [audit[:hits[0].start()]]
+
+    for position, hit in enumerate(hits):
+
+        registry_reference_count += 1
+
+        has_next = position + 1 < len(hits)
+
+        if has_next:
+            end = hits[position + 1].start()
+        else:
+            end = len(audit)
+
+        segment = audit[hit.start():end]
+
+        original, mapping, reason = find_mapping(
+            segment,
+            has_next
+        )
+
+        # No unique match: preserve original text.
+        if mapping is None:
+
+            manual_review.append({
+                "Number": number,
+                "Title": title,
+                "Registry_Reference": original,
+                "Reason": reason,
+                "Audit": audit,
+                "Remediation": rule.get("Remediation", "")
+            })
+
+            parts.append(segment)
+            continue
+
+        validated_count += 1
+
+        hive = hit.group(1)
+        key = mapping["registry_key"]
+        value_name = mapping["value_name"]
+
+        corrected = f"{hive}\\{key}:{value_name}"
+
+        # Do not change references that differ only in case.
+        if original.casefold() == corrected.casefold():
+
+            parts.append(segment)
+            continue
+
+        # Record every correction.
+        corrections.append({
+            "Number": number,
+            "Title": title,
+            "Original": original,
+            "Corrected": corrected,
+            "ADMX_File": mapping["source_file"],
+            "ADMX_Policy": mapping["policy_name"],
+            "Scope": mapping["scope"]
+        })
+
+        corrected_rules.add(number)
+
+        print(f"\n[CORRECTED] {number}")
+        print(f"  Before: {original}")
+        print(f"  After:  {corrected}")
+        print(f"  Source: {mapping['source_file']}")
+
+        # Preserve punctuation and surrounding text.
+        parts.append(
+            corrected + segment[len(original):]
+        )
+
+    rule["Audit"] = "".join(parts)
+
+
+# ============================================================
+# SAVE CORRECTED CIS JSON
+# ============================================================
+
+with CORRECTED_OUTPUT.open("w", encoding="utf-8") as file:
+
+    json.dump(
+        cis,
+        file,
+        indent=4,
+        ensure_ascii=False
+    )
+
+
+# ============================================================
+# SAVE CORRECTIONS REPORT
+# ============================================================
+
+report_fields = [
+    "Number",
+    "Title",
+    "Original",
+    "Corrected",
+    "ADMX_File",
+    "ADMX_Policy",
+    "Scope"
+]
+
+with REPORT_OUTPUT.open(
+    "w",
+    newline="",
+    encoding="utf-8-sig"
+) as file:
+
+    writer = csv.DictWriter(
+        file,
+        fieldnames=report_fields
+    )
+
+    writer.writeheader()
+    writer.writerows(corrections)
+
+
+# ============================================================
+# SAVE MANUAL REVIEW REPORT
+# ============================================================
+
+with REVIEW_OUTPUT.open("w", encoding="utf-8") as file:
+
+    json.dump(
+        manual_review,
+        file,
+        indent=4,
+        ensure_ascii=False
+    )
+
+
+# ============================================================
+# DISPLAY SUMMARY
+# ============================================================
+
+print("\n" + "=" * 65)
+print("CIS REGISTRY CORRECTION SUMMARY")
+print("=" * 65)
+
+print(f"Total CIS recommendations:     {len(rules)}")
+print(f"Rules with registry references: {rules_with_registry}")
+print(f"Rules without detected refs:    {len(rules) - rules_with_registry}")
+print(f"Registry references detected:   {registry_reference_count}")
+print(f"ADMX-validated references:      {validated_count}")
+print(f"Registry corrections made:      {len(corrections)}")
+print(f"Unique CIS rules corrected:     {len(corrected_rules)}")
+print(f"References requiring review:    {len(manual_review)}")
+
+print("\nOUTPUT FILES")
+print("-" * 65)
+
+print(CORRECTED_OUTPUT)
+print(REPORT_OUTPUT)
+print(REVIEW_OUTPUT)
+
+
+# ============================================================
+# VALIDATE KNOWN EXTRACTION ERROR
+# ============================================================
+
+print("\nTEST RULE: 18.6.7.1")
+print("-" * 65)
+
+for rule in rules:
+
+    if rule.get("Number") == "18.6.7.1":
+
+        print(rule.get("Audit", ""))
+
+        break
+
+print("\nOriginal CIS_Rules.json preserved.")
+print("No Windows security settings were modified.")
+print("Correction process complete.")
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+python Correct_CIS_Rules.py
+
+-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------\\
+
+
+
 
 
 
