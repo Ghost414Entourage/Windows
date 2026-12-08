@@ -106,7 +106,21 @@ https://downloads.dell.com/catalog/Catalog.cab
 Dell Developer Portal
 https://developer.dell.com/
 
+https://www.dell.com/support/home/en-us?app=drivers
+https://www.dell.com/support/product-details/en-us/product/optiplex-5070-micro/drivers
 
+
+https://learn.microsoft.com/en-us/windows/package-manager/winget/
+https://learn.microsoft.com/en-us/windows/package-manager/winget/upgrade
+
+https://github.com/microsoft/winget-cli
+
+https://learn.microsoft.com/en-us/windows/package-manager/winget/
+
+https://github.com/microsoft/winget-cli/releases
+
+
+https://support.microsoft.com/en-us/servicing/os/windows-11/2026/09/windows-11-version-26h2-update-history
 
 
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -227,18 +241,6 @@ winget install --id Microsoft.Edge --installer-type msi --force
 
 
 
---------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-
-https://learn.microsoft.com/en-us/windows/package-manager/winget/
-https://learn.microsoft.com/en-us/windows/package-manager/winget/upgrade
-
-https://github.com/microsoft/winget-cli
-
-https://learn.microsoft.com/en-us/windows/package-manager/winget/
-
-https://github.com/microsoft/winget-cli/releases
-
 ---------------------------------------------------------------------------------------------------------------------------------------------------------
 
 (Invoke-RestMethod -Uri "https://api.github.com/repos/microsoft/winget-cli/releases/latest").tag_name
@@ -342,13 +344,6 @@ Repair-WinGetPackageManager -Force -Latest
 winget --version
 
 winget show --id Microsoft.AppInstaller --exact --versions
-
-
-------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-
-https://www.dell.com/support/home/en-us?app=drivers
-https://www.dell.com/support/product-details/en-us/product/optiplex-5070-micro/drivers
 
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
