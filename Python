@@ -8,3 +8,7 @@ python --version
 
 python.exe -m pip install --upgrade pip
 
+python -m pip --version
+
+where.exe python
+
