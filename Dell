@@ -19,6 +19,44 @@ OptiPlex 3070 Micro
 cd "$env:USERPROFILE\Downloads"
 
 
+dotnet --list-runtimes
+
+
+Get-FileHash ".\Dell-Command-Update-for-Win32_WYJ59_WIN64_5.7.2_A00.EXE" -Algorithm SHA256
+
+(Get-FileHash ".\Dell-Command-Update-for-Win32_WYJ59_WIN64_5.7.2_A00.EXE" -Algorithm SHA256).Hash -eq "5c20e1a352fdbc0a9759504db37c7b8c694f4024f5f5313c5130c0959be8d484"
+
+
+.\Dell-Command-Update-for-Win32_WYJ59_WIN64_5.7.2_A00.EXE
+
+
+Get-ChildItem "C:\Program Files\Dell","C:\Program Files (x86)\Dell" -Filter "dcu-cli.exe" -Recurse -ErrorAction SilentlyContinue
+
+
+C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe
+
+
+cd "C:\Program Files (x86)\Dell\CommandUpdate"
+
+
+(Get-Item .\dcu-cli.exe).VersionInfo
+
+
+.\dcu-cli.exe /scan
+
+.\dcu-cli.exe /help
+
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /applyUpdates -silent -reboot=disable
+
+.\dcu-cli.exe /applyUpdates -silent -reboot=enable
+
+
+
+
+
+
+
+
 
 
 
