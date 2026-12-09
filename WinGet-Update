@@ -135,10 +135,6 @@ Dism /Online /Cleanup-Image /ScanHealth
 
 Get-WindowsUpdate -AcceptAll
 
-
------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-
 Start ms-settings:windowsupdate 
 (Opens Windows Update settings)
 
@@ -157,88 +153,19 @@ DISM /Online /Cleanup-Image /RestoreHealth
 Install-Module -Name PSWindowsUpdate -Force
 
 
-
-
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 Get-ComputerInfo | Select-Object WindowsProductName, OsVersion, CsProcessors
 
-Get-CimInstance
-
-
------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-winget search "Desktop Runtime"
-
-dotnet --list-runtimes
-
-winget install Microsoft.DotNet.DesktopRuntime.10
-
------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-net stop wuauserv
-
-net stop cryptSvc
-
-net stop bits
-
-net stop msiserver
-
-ren C:\Windows\SoftwareDistribution SoftwareDistribution.old
-
-ren C:\Windows\System32\catroot2 catroot2.old
-
-
-
-
-net start wuauserv
-
-net start cryptSvc
-
-net start bits
-
-net start msiserver
-
-
-
-
-DISM /Online /Cleanup-Image /RestoreHealth
-
------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-Check for pending Windows updates or corrupted NGC folder (%SystemDrive%\Windows\ServiceProfiles\LocalService\AppData\Local\Microsoft\Ngc)
-
-
-Run SFC /scannow and DISM /Online /Cleanup-Image /RestoreHealth
-
-
-Stuck downloading/installing  Pause/resume updates, clear SoftwareDistribution folder (%windir%\SoftwareDistribution), run Windows Update Troubleshooter
-
------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
 Get-ComputerInfo | Select-Object OsName, OSDisplayVersion, OsBuildNumber
 
 systeminfo | findstr /B /C:"OS Name" /C:"OS Version"
-
------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-Get-HotFix -Id KB5124010
-
-systeminfo | findstr "KB5124010"
 
 Get-ComputerInfo | Select-Object WindowsProductName, WindowsVersion, OsBuildNumber
 
 winver
 
 $v = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion"; "$($v.CurrentBuild).$($v.UBR)"
-
-
-
------------------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-
-winget install --id Microsoft.Edge --installer-type msi --force
-
 
 
 ---------------------------------------------------------------------------------------------------------------------------------------------------------
