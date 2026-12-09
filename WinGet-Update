@@ -227,8 +227,6 @@ sdbinst.exe -u "C:\WINDOWS\AppPatch\CustomSDB\{22221111-1111-1111-1111-111111111
 
 Rename-Item -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb' -NewName 'Microsoft.Windows.ApplicationCompatibilityFixDatabase.sdb'
 
-reg export "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb" "$env:USERPROFILE\AppCompat-Backup.reg" /y
-
 New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb' -Name 'DisplayVersion' -Value 'N/A' -PropertyType String -Force
 
 New-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft.Windows.ApplicationCompatibilityFixDatabase.sdb' -Name 'DisplayVersion' -Value 'N/A' -PropertyType String -Force
