@@ -167,6 +167,25 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ".\Baseline-LocalI
 Select-String -Path ".\BaselineInstall-20261207-0321-02.log" -Pattern "error|failed|failure|denied|cannot|invalid|warning" -Context 2,2
 
 
+====================================================================================================================================================================
+
+
+$Log = Get-ChildItem -Filter "BaselineInstall-*.log" |
+    Sort-Object LastWriteTime -Descending |
+    Select-Object -First 1
+
+Select-String -Path $Log.FullName -Pattern "error|failed|failure|denied|cannot|invalid|warning" -Context 2,2
+
+
+=====================================================================================================================================================================
+
+
+
+
+
+
+
+
 Get-Content ".\BaselineInstall-20261207-0321-02.log"
 
 
