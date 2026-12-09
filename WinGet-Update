@@ -208,12 +208,14 @@ winget install --id Microsoft.Sysinternals.Suite --source winget
 winget install --id Git.Git --source winget
 
 
+winget list --name "Sysinternals Suite"
 
-winget settings --enable InstallerHashOverride
+Get-AppxPackage *Sysinternals*
 
-winget install --id Microsoft.Sysinternals.Suite --source winget --accept-package-agreements --accept-source-agreements --ignore-security-hash
+winget show --id Microsoft.Sysinternals.Suite --exact --source winget
 
-winget settings --disable InstallerHashOverride
+
+
 
 
 ------------------------------------------------------------------------------------------------------------------------------------------------------------
