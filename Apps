@@ -1,0 +1,259 @@
+Get-StartApps | Sort-Object Name | Format-Table -AutoSize
+
+
+Get-AppxPackage | Select-Object Name, PackageFullName
+
+
+Get-AppxPackage -AllUsers | Select-Object Name, PackageFullName
+
+
+explorer.exe shell:AppsFolder
+
+
+=================================================================================================================================================================
+
+
+
+& {
+    function Get-Choice {
+        do {
+            $choice = Read-Host "[K] Keep  [U] Uninstall  [Q] Quit"
+            if ([string]::IsNullOrWhiteSpace($choice)) {
+                return "K"
+            }
+            $choice = $choice.Trim().ToUpper()
+        } until ($choice -in @("K", "U", "Q"))
+
+        return $choice
+    }
+
+    Clear-Host
+
+    Write-Host "========================================" -ForegroundColor Cyan
+    Write-Host "    WINDOWS 11 INTERACTIVE DEBLOATER" -ForegroundColor Cyan
+    Write-Host "========================================" -ForegroundColor Cyan
+
+    $StartApps = @(Get-StartApps)
+    $Removed = @()
+    $Failed = @()
+
+    # Identify unregistered Start menu pins
+    Write-Host "`nChecking Start menu pins..." -ForegroundColor Cyan
+
+    try {
+        $LayoutPath = Join-Path $env:TEMP "StartLayout.json"
+        Export-StartLayout -Path $LayoutPath -ErrorAction Stop
+
+        $Layout = Get-Content $LayoutPath -Raw | ConvertFrom-Json
+
+        foreach ($Pin in $Layout.pinnedList) {
+            $ID = $Pin.packagedAppId
+
+            if (-not $ID) {
+                $ID = $Pin.desktopAppId
+            }
+
+            if ($ID -and $ID -notin $StartApps.AppID) {
+                Write-Host "Unregistered pin: $ID" -ForegroundColor Yellow
+            }
+        }
+    }
+    catch {
+        Write-Warning "Unable to export Start menu layout."
+    }
+
+    # Protect essential Windows applications
+    $Protected = @(
+        "Microsoft.WindowsStore"
+        "Microsoft.StorePurchaseApp"
+        "Microsoft.DesktopAppInstaller"
+        "Microsoft.SecHealthUI"
+        "Microsoft.Windows.SecHealthUI"
+        "Microsoft.Windows.StartMenuExperienceHost"
+        "Microsoft.Windows.ShellExperienceHost"
+        "Microsoft.Windows.CloudExperienceHost"
+        "Microsoft.AAD.BrokerPlugin"
+        "Microsoft.AccountsControl"
+        "Microsoft.Windows.Search"
+        "Microsoft.WindowsTerminal"
+        "Microsoft.Windows.Client.*"
+        "MicrosoftWindows.Client.*"
+        "Microsoft.VCLibs*"
+        "Microsoft.NET.Native*"
+        "Microsoft.UI.Xaml*"
+        "Microsoft.WindowsAppRuntime*"
+    )
+
+    # Microsoft Store and built-in Windows apps
+    $Apps = @(Get-AppxPackage | Where-Object {
+        -not $_.IsFramework -and
+        -not $_.NonRemovable -and
+        -not $_.IsResourcePackage
+    } | Sort-Object Name)
+
+    Write-Host "`n--- MICROSOFT STORE / WINDOWS APPS ---" -ForegroundColor Cyan
+
+    $Count = 0
+
+    foreach ($App in $Apps) {
+        $Count++
+
+        $Skip = $false
+
+        foreach ($Pattern in $Protected) {
+            if ($App.Name -like $Pattern) {
+                $Skip = $true
+                break
+            }
+        }
+
+        if ($Skip) {
+            Write-Host "Protected: $($App.Name)" -ForegroundColor DarkGray
+            continue
+        }
+
+        $FriendlyName = $StartApps | Where-Object {
+            $_.AppID -like "$($App.PackageFamilyName)!*"
+        } | Select-Object -First 1 -ExpandProperty Name
+
+        if (-not $FriendlyName) {
+            $FriendlyName = $App.Name
+        }
+
+        Write-Host "`n----------------------------------------"
+        Write-Host "[$Count/$($Apps.Count)] $FriendlyName" -ForegroundColor Yellow
+        Write-Host "Package: $($App.Name)"
+        Write-Host "Version: $($App.Version)"
+
+        $Choice = Get-Choice
+
+        if ($Choice -eq "Q") {
+            return
+        }
+
+        if ($Choice -eq "U") {
+            try {
+                Remove-AppxPackage -Package $App.PackageFullName -ErrorAction Stop
+                Write-Host "Uninstalled successfully." -ForegroundColor Green
+                $Removed += $FriendlyName
+            }
+            catch {
+                Write-Host "Failed: $($_.Exception.Message)" -ForegroundColor Red
+                $Failed += $FriendlyName
+            }
+        }
+        else {
+            Write-Host "Kept." -ForegroundColor Gray
+        }
+    }
+
+    # Traditional desktop applications
+    Write-Host "`n--- DESKTOP APPLICATIONS ---" -ForegroundColor Cyan
+
+    $RegistryPaths = @(
+        "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*"
+        "HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*"
+        "HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*"
+    )
+
+    $DesktopApps = @(Get-ItemProperty $RegistryPaths -ErrorAction SilentlyContinue |
+        Where-Object {
+            $_.DisplayName -and
+            $_.UninstallString -and
+            $_.SystemComponent -ne 1 -and
+            $_.NoRemove -ne 1 -and
+            -not $_.ParentKeyName -and
+            $_.DisplayName -notmatch "Visual C\+\+|\.NET|Runtime|Driver|Security Update|WebView2|Microsoft Edge"
+        } | Sort-Object DisplayName)
+
+    $Count = 0
+
+    foreach ($App in $DesktopApps) {
+        $Count++
+
+        Write-Host "`n----------------------------------------"
+        Write-Host "[$Count/$($DesktopApps.Count)] $($App.DisplayName)" -ForegroundColor Yellow
+        Write-Host "Publisher: $($App.Publisher)"
+        Write-Host "Version: $($App.DisplayVersion)"
+
+        $Choice = Get-Choice
+
+        if ($Choice -eq "Q") {
+            return
+        }
+
+        if ($Choice -eq "U") {
+            try {
+                $Command = [Environment]::ExpandEnvironmentVariables(
+                    $App.UninstallString
+                )
+
+                # Convert MSI maintenance commands to uninstall
+                if ($Command -match "(?i)msiexec") {
+                    $Command = $Command -replace "(?i)/I\s*(?=\{)", "/X "
+                }
+
+                # Separate executable and arguments
+                if ($Command -match '^\s*"([^"]+)"\s*(.*)$') {
+                    $Exe = $Matches[1]
+                    $Arguments = $Matches[2]
+                }
+                elseif ($Command -match '(?i)^\s*(.+?\.exe)\s*(.*)$') {
+                    $Exe = $Matches[1]
+                    $Arguments = $Matches[2]
+                }
+                else {
+                    throw "Unsupported uninstall command. Remove manually."
+                }
+
+                $Params = @{
+                    FilePath = $Exe
+                    Wait = $true
+                    PassThru = $true
+                    ErrorAction = "Stop"
+                }
+
+                if ($Arguments) {
+                    $Params.ArgumentList = $Arguments
+                }
+
+                $Process = Start-Process @Params
+
+                if ($Process.ExitCode -in @(0, 1641, 3010)) {
+                    Write-Host "Uninstaller completed." -ForegroundColor Green
+                    $Removed += $App.DisplayName
+                }
+                else {
+                    throw "Uninstaller exit code: $($Process.ExitCode)"
+                }
+            }
+            catch {
+                Write-Host "Failed: $($_.Exception.Message)" -ForegroundColor Red
+                $Failed += $App.DisplayName
+            }
+        }
+        else {
+            Write-Host "Kept." -ForegroundColor Gray
+        }
+    }
+
+    # Summary
+    Write-Host "`n========================================" -ForegroundColor Cyan
+    Write-Host "              CLEANUP SUMMARY" -ForegroundColor Cyan
+    Write-Host "========================================" -ForegroundColor Cyan
+
+    Write-Host "`nRemoved ($($Removed.Count)):" -ForegroundColor Green
+    $Removed | ForEach-Object { Write-Host " - $_" }
+
+    Write-Host "`nFailed ($($Failed.Count)):" -ForegroundColor Red
+    $Failed | ForEach-Object { Write-Host " - $_" }
+
+    Write-Host "`nCleanup complete." -ForegroundColor Cyan
+}
+
+
+=================================================================================================================================================================
+
+
+
+
