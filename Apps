@@ -254,6 +254,55 @@ explorer.exe shell:AppsFolder
 
 =================================================================================================================================================================
 
+& {
+    $Backup = "$env:USERPROFILE\StartLayout-Backup.json"
+    $Output = "$env:USERPROFILE\StartLayout-Clean.json"
+
+    Export-StartLayout -Path $Backup -ErrorAction Stop
+
+    $Layout = Get-Content $Backup -Raw | ConvertFrom-Json
+    $Apps = Get-StartApps
+    $Keep = @()
+
+    foreach ($Pin in $Layout.pinnedList) {
+
+        $ID = $Pin.packagedAppId
+
+        if (-not $ID) { $ID = $Pin.desktopAppId }
+        if (-not $ID) { $ID = $Pin.desktopAppLink }
+
+        $App = $Apps | Where-Object { $_.AppID -eq $ID } |
+            Select-Object -First 1
+
+        Write-Host "`n--------------------------------"
+
+        if ($App) {
+            Write-Host $App.Name -ForegroundColor Cyan
+        }
+        else {
+            Write-Host "Unregistered pin:" -ForegroundColor Yellow
+            Write-Host ($Pin | ConvertTo-Json -Compress -Depth 20)
+        }
+
+        $Choice = Read-Host "[K] Keep  [U] Unpin"
+
+        if ($Choice -ne "U") {
+            $Keep += $Pin
+        }
+    }
+
+    @{
+        applyOnce = $true
+        pinnedList = @($Keep)
+    } | ConvertTo-Json -Depth 30 |
+        Set-Content $Output -Encoding UTF8
+
+    Write-Host "`nClean layout: $Output" -ForegroundColor Green
+    Write-Host "Original backup: $Backup"
+}
+
+
+=================================================================================================================================================================
 
 
 
