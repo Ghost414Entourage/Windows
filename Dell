@@ -11,9 +11,12 @@ https://www.dell.com/support/manuals/en-us/command-update/dcu_rn/release-summary
 
 https://www.dell.com/support/kbdoc/en-us/000177325/dell-command-update
 
+OptiPlex 3070 Micro
 
 ==========================================================================================================================================================================
 
+
+cd "$env:USERPROFILE\Downloads"
 
 
 
