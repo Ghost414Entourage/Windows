@@ -1,0 +1,165 @@
+winget install --id Dell.SystemUpdate --exact --version 2.3.0.2 --source winget --accept-package-agreements --accept-source-agreements
+
+
+winget list --id Dell.SystemUpdate --exact
+
+
+Get-ChildItem -Path "C:\Program Files\Dell","C:\Program Files (x86)\Dell" -Filter "dsu.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --version
+
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --help
+
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --inventory
+
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --preview
+
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --non-interactive
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --preview --ignore-signature
+
+& "C:\Program Files\Dell\DELL System Update\DSU.exe" --non-interactive --ignore-signature
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+
+winget show Dell.CommandUpdate.Universal
+
+winget show Dell.CommandUpdate.Universal --versions
+
+winget install --id Dell.CommandUpdate --exact --version 5.7.2
+
+winget install -e --id Dell.CommandUpdate.Universal
+
+winget install --id Dell.CommandUpdate.Universal --version <version>
+
+winget upgrade -e --id Dell.CommandUpdate.Universal
+
+winget list --id Dell.CommandUpdate.Universal -e
+
+Restart-Service DellClientManagementService -Force
+
+cd "C:\Program Files\Dell\CommandUpdate"
+
+
+dcu-cli.exe /scan
+
+.\dcu-cli.exe /scan
+
+
+dcu-cli.exe /applyUpdates 
+
+.\dcu-cli.exe /applyUpdates
+
+shutdown /r /t 0 /f
+
+
+winget list Shows what is installed on your computer
+
+winget show Shows information about a package in the repository
+
+winget list --id Dell.CommandUpdate.Universal
+
+
+
+Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*" |
+Where-Object DisplayName -like "*Dell Command*" |
+Select-Object DisplayName, InstallLocation
+
+
+Get-ChildItem "C:\Program Files\Dell\CommandUpdate\"
+
+& "C:\Program Files\Dell\CommandUpdate\dcu-cli.exe" /scan
+
+& "C:\Program Files\Dell\CommandUpdate\dcu-cli.exe" /applyUpdates
+
+& "C:\Program Files\Dell\CommandUpdate\dcu-cli.exe" /?
+
+& "C:\Program Files\Dell\CommandUpdate\dcu-cli.exe" -help
+
+
+
+winget search --id Microsoft.DotNet.DesktopRuntime
+
+winget list --id Microsoft.DotNet.DesktopRuntime
+
+$p = winget search --id Microsoft.DotNet.DesktopRuntime --source winget --accept-source-agreements | ForEach-Object { if ($_ -match '(Microsoft\.DotNet\.DesktopRuntime\.\d+)\s+(\d+\.\d+\.\d+)(?:\s|$)') { [PSCustomObject]@{Id=$Matches[1];Version=[version]$Matches[2]} } } | Sort-Object Version -Descending | Select-Object -First 1; if ($p) { Write-Host "Installing $($p.Id) version $($p.Version)"; winget install --id $p.Id --exact --source winget --silent --accept-package-agreements --accept-source-agreements } else { Write-Error "No stable runtime found." }
+
+Get-StartApps | Where-Object Name -like "*Dell Command*"
+
+winget install --id Microsoft.DotNet.DesktopRuntime.10 --exact
+
+& "C:\Program Files\dotnet\dotnet.exe" --list-runtimes
+
+winget uninstall --id Dell.CommandUpdate.Universal --exact
+
+winget install --id Dell.CommandUpdate --exact --version 5.7.2 --source winget --accept-package-agreements --accept-source-agreements
+
+winget list --id Dell.CommandUpdate --exact
+
+Get-ChildItem -Path "C:\Program Files\Dell","C:\Program Files (x86)\Dell" -Filter "dcu-cli.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /applyUpdates
+
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /scan
+
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /applyUpdates -reboot=disable
+
+
+Get-Service -Name DellClientManagementService
+
+Set-Service -Name DellClientManagementService -StartupType Automatic
+Restart-Service -Name DellClientManagementService -Force
+sc.exe qc DellClientManagementService
+Stop-Service -Name DellClientManagementService -Force
+
+
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /scan
+& "C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe" /applyUpdates
+
+Set-Service DellClientManagementService -StartupType Manual
+Stop-Service DellClientManagementService -Force
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+winget search supportassist
+
+winget search supportassist --source msstore
+
+winget install --id XPDCCXDN26VNBT --source msstore
+
+winget list --id supportassist
+
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+winget list Dell
+winget search dell
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+cd $home\Downloads
+
+Get-ChildItem *SupportAssist*
+
+Get-ChildItem *SupportAssist* | Select-Object Name, @{N="FileVersion"; E={$_.VersionInfo.FileVersion}}, @{N="ProductVersion"; E={$_.VersionInfo.ProductVersion}}
+
+Get-ChildItem *SupportAssist* | ForEach-Object { $_.VersionInfo } | Select-Object FileName, FileVersion, ProductVersion, FileDescription
+
+Get-CimInstance -ClassName Win32_ComputerSystem | Select-Object Name, Domain, PartOfDomain, Workgroup
+
+(Get-CimInstance -ClassName Win32_OperatingSystem).Caption
+
+.\SupportAssistinstaller.exe
+
+Remove-Item *SupportAssist*.exe
+
