@@ -1,0 +1,48 @@
+Set-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced" -Name "TaskbarDa" -Value 0 -Type DWord
+
+Stop-Process -Name explorer -Force
+
+
+--------------------------------------------------------------------------------------------------------------------
+
+
+New-Item -Path "HKLM:\SOFTWARE\Policies\Microsoft\Dsh" -Force | Out-Null
+
+New-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Dsh" -Name "AllowNewsAndInterests" -PropertyType DWord -Value 0 -Force
+
+Stop-Process -Name explorer -Force
+
+
+
+Get-ItemPropertyValue -Path "HKLM:\SOFTWARE\Policies\Microsoft\Dsh" -Name "AllowNewsAndInterests"
+
+
+----------------------------------------------------------------------------------------------------------------------
+
+
+Start-Process powershell.exe -Verb RunAs
+
+
+([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
+
+----------------------------------------------------------------------------------------------------------------------
+
+
+reg add "HKLM\SOFTWARE\Policies\Microsoft\Dsh" /v AllowNewsAndInterests /t REG_DWORD /d 0 /f
+
+gpupdate /force
+
+Stop-Process -Name explorer -Force
+
+
+
+
+reg query "HKLM\SOFTWARE\Policies\Microsoft\Dsh" /v AllowNewsAndInterests
+
+
+----------------------------------------------------------------------------------------------------------------------
+
+
+
+
