@@ -1,3 +1,14 @@
+
+https://www.dell.com/support/home/en-us?app=drivers
+
+https://www.dell.com/support/kbdoc/en-us/000177325/dell-command-update#Installation
+
+
+
+
+
+
+
 winget install --id Dell.SystemUpdate --exact --version 2.3.0.2 --source winget --accept-package-agreements --accept-source-agreements
 
 
