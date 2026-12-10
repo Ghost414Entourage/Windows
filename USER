@@ -128,13 +128,7 @@ Get-LocalUser -Name "LocalAdmin"
 ------------------------------------------------------------------------------------------------------------------------
 
 
-runas /user:.\LocalAdmin "powershell.exe -NoExit"
-
-
-runas /user:.\computer "powershell.exe -NoExit"
-
-
-runas /user:.\LocalAdmin "pwsh.exe -NoExit"
+runas /user:DESKTOP-TMOHU3Q\LocalAdmin "powershell.exe -NoExit"
 
 
 tsdiscon
@@ -146,4 +140,50 @@ $cred = Get-Credential -UserName ".\LocalAdmin" -Message "Enter LocalAdmin passw
 Start-Process -FilePath "powershell.exe" -Credential $cred -LoadUserProfile
 
 
+Get-LocalGroupMember -SID S-1-5-32-544
 
+
+------------------------------------------------------------------------------------------------------------------------
+
+
+([Security.Principal.WindowsPrincipal] `
+[Security.Principal.WindowsIdentity]::GetCurrent()
+).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+
+Get-ItemProperty `
+  -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" |
+  Select-Object EnableLUA, FilterAdministratorToken, TypeOfAdminApprovalMode
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+
+Set-ItemProperty `
+    -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" `
+    -Name TypeOfAdminApprovalMode `
+    -Value 1
+
+================================================================================
+
+
+Set-ItemProperty `
+    -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" `
+    -Name TypeOfAdminApprovalMode `
+    -Value 2
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+
+1. Press Win + R.
+2. Enter secpol.msc.
+3. Navigate to Local Policies → Security Options.
+4. Locate User Account Control: Configure type of Admin Approval Mode.
+5. Select Legacy Admin Approval Mode (Default).
+6. Apply and restart Windows.
+
+------------------------------------------------------------------------------------------------------------------------
