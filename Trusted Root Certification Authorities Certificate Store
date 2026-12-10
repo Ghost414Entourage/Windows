@@ -88,6 +88,49 @@ Certutil.exe -generateSSTFromWU roots.sst
 
 certutil -generateSSTFromWU "$env:USERPROFILE\Downloads\roots.sst"
 
+certutil -v -f -generateSSTFromWU "$env:USERPROFILE\Downloads\roots.sst"
+
+
+************************************************************************************************************************************
+
+Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\SystemCertificates\AuthRoot\AutoUpdate" -Name RootDirUrl -ErrorAction SilentlyContinue
+
+wevtutil sl Microsoft-Windows-CAPI2/Operational /e:true
+
+certutil -urlcache * | Select-String "windowsupdate|authroot|trustedr"
+
+=====================================================
+
+Get-WinEvent -LogName "Microsoft-Windows-CAPI2/Operational" -MaxEvents 200 |
+Where-Object { $_.Message -match "http|windowsupdate" } |
+Format-List TimeCreated, Id, Message
+
+=======================================================
+
+netsh trace start scenario=InternetClient capture=yes tracefile="$env:USERPROFILE\Downloads\certutil.etl"
+
+certutil -v -f -generateSSTFromWU "$env:USERPROFILE\Downloads\roots.sst"
+
+netsh trace stop
+
+netsh trace convert input="$env:USERPROFILE\Downloads\certutil.etl" output="$env:USERPROFILE\Downloads\certutil.txt" dump=TXT
+
+Select-String -Path "$env:USERPROFILE\Downloads\certutil.txt" -Pattern "ctldl|windowsupdate|authroot|trustedr|\.crt|\.cab"
+
+notepad "$env:USERPROFILE\Downloads\certutil.txt"
+
+
+************************************************************************************************************************************
+
+
+Get-Item "$env:USERPROFILE\Downloads\roots.sst" |
+Select-Object FullName, Length, CreationTime, LastWriteTime
+
+
+$sst = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
+$sst.Import("$env:USERPROFILE\Downloads\roots.sst")
+$sst.Count
+
 
 ************************************************************************************************************************************
 
@@ -104,12 +147,154 @@ Total unique trusted root CAs across both stores (excluding duplicates):
 
 
 Intermediate CAs:
-(Get-ChildItem Cert:\LocalMachine\CA).Count
+PS Cert:\LocalMachine\Root> $local = Get-ChildItem Cert:\LocalMachine\Root
+>> $missing = $sst | Where-Object { $_.Thumbprint -notin $local.Thumbprint }
+>>
+>> [PSCustomObject]@{
+>>     MicrosoftRootCAs = $sst.Count
+>>     InstalledRootCAs = $local.Count
+>>     MissingRootCAs   = @($missing).Count
+>> }
+>>
 
+MicrosoftRootCAs InstalledRootCAs MissingRootCAs
+---------------- ---------------- --------------
+             545              547              0
+
+PS Cert:\LocalMachine\Root>
 ************************************************************************************************************************************
 
 
 $certs = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection; $certs.Import("$env:USERPROFILE\Downloads\roots.sst"); $certs.Count
 
 
+************************************************************************************************************************************
+
+
+$local = Get-ChildItem Cert:\LocalMachine\Root
+$missing = $sst | Where-Object { $_.Thumbprint -notin $local.Thumbprint }
+
+[PSCustomObject]@{
+    MicrosoftRootCAs = $sst.Count
+    InstalledRootCAs = $local.Count
+    MissingRootCAs   = @($missing).Count
+}
+
+
+
+
+$missing | Format-Table Subject, Thumbprint, NotAfter -AutoSize
+
+
+
+
+
+************************************************************************************************************************************
+
+
+certutil -f -verifyCTL AuthRootWU
+
+certutil -f -verifyCTL DisallowedWU
+
+certutil -verifyCTL AuthRoot
+
+certutil -verifyCTL Disallowed
+
+certutil -verifyCTL AuthRoot | findstr /i "LastSyncTime"
+
+certutil -verifyCTL Disallowed | findstr /i "LastSyncTime"
+
+certutil -v -store Root
+
+certutil -v -store AuthRoot
+
+
+certutil -v -f -verifyCTL "http://ctldl.windowsupdate.com/msdownload/update/v3/static/trustedr/en/authrootstl.cab"
+
+certutil -v -f -verifyCTL "http://ctldl.windowsupdate.com/msdownload/update/v3/static/trustedr/en/disallowedcertstl.cab"
+
+
+************************************************************************************************************************************
+
+
+Trusted root CAs
+cd Cert:\LocalMachine\Root
+ls
+
+
+Intermediate CAs
+cd Cert:\LocalMachine\CA
+ls
+
+
+Third-party root CAs
+cd Cert:\LocalMachine\AuthRoot
+ls
+
+
+Untrusted certificates
+cd Cert:\LocalMachine\Disallowed
+ls
+
+
+Current User
+Trusted root CAs
+cd Cert:\CurrentUser\Root
+ls
+
+
+Intermediate CAs
+cd Cert:\CurrentUser\CA
+ls
+
+
+Third-party root CAs
+cd Cert:\CurrentUser\AuthRoot
+ls
+
+
+Untrusted certificates
+cd Cert:\CurrentUser\Disallowed
+ls
+
+
+************************************************************************************************************************************
+
+
+certutil -v -verifystore Root
+certutil -v -verifystore CA
+certutil -v -verifystore AuthRoot
+certutil -v -verifystore Disallowed
+
+
+certutil -v -user -verifystore Root
+certutil -v -user -verifystore CA
+certutil -v -user -verifystore AuthRoot
+certutil -v -user -verifystore Disallowed
+
+
+certutil -v -f -verifyCTL AuthRootWU
+certutil -v -f -verifyCTL DisallowedWU
+certutil -v -f -verifyCTL PinRulesWU
+
+
+************************************************************************************************************************************
+
+
+foreach ($store in @("Root","CA","AuthRoot","Disallowed")) {
+    Write-Host "`n=== LocalMachine\$store ===" -ForegroundColor Cyan
+    certutil -v -verifystore $store
+
+    Write-Host "`n=== CurrentUser\$store ===" -ForegroundColor Cyan
+    certutil -v -user -verifystore $store
+}
+
+
+************************************************************************************************************************************
+
+DISM.exe /Online /Cleanup-Image /RestoreHealth
+
+sfc /scannow
+
+************************************************************************************************************************************
 
