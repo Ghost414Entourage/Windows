@@ -146,22 +146,11 @@ Total unique trusted root CAs across both stores (excluding duplicates):
 (Get-ChildItem Cert:\LocalMachine\Root, Cert:\CurrentUser\Root | Sort-Object Thumbprint -Unique).Count
 
 
-Intermediate CAs:
-PS Cert:\LocalMachine\Root> $local = Get-ChildItem Cert:\LocalMachine\Root
->> $missing = $sst | Where-Object { $_.Thumbprint -notin $local.Thumbprint }
->>
->> [PSCustomObject]@{
->>     MicrosoftRootCAs = $sst.Count
->>     InstalledRootCAs = $local.Count
->>     MissingRootCAs   = @($missing).Count
->> }
->>
 
-MicrosoftRootCAs InstalledRootCAs MissingRootCAs
----------------- ---------------- --------------
-             545              547              0
+(Get-ChildItem Cert:\LocalMachine\CA).Count
 
-PS Cert:\LocalMachine\Root>
+
+
 ************************************************************************************************************************************
 
 
