@@ -1,0 +1,118 @@
+List all local Windows users:
+
+Get-LocalUser
+
+
+List only enabled local users:
+
+Get-LocalUser | Where-Object {$_.Enabled -eq $true}
+
+
+List local administrators:
+
+Get-LocalGroupMember -Group "Administrators"
+
+
+List all Active Directory domain users:
+
+Get-ADUser -Filter *
+
+Requires the Active Directory PowerShell module.
+
+List currently logged-in users:
+
+quser
+
+
+List local users with last login date and account status:
+
+Get-LocalUser | Select-Object Name, Enabled, LastLogon
+
+
+List local users using legacy CMD or PowerShell:
+
+net user
+
+
+List domain users from a domain-joined computer:
+
+net user /domain
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+
+whoami
+whoami /user
+$env:USERPROFILE
+whoami /priv
+whoami /all
+whoami /groups
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+Get-LocalUser | Format-List Name, SID, Enabled
+
+
+Important SID endings:
+- 500 — Built-in Administrator account.
+- 501 — Built-in Guest account.
+- 1000 or higher — Typically a separately created local user account
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+Get-LocalGroupMember -Group "Administrators"
+
+
+Get-LocalGroupMember -Group "Administrators" | Format-List Name, SID, ObjectClass, PrincipalSource
+
+
+Get-ItemProperty -Path "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System" | Select-Object EnableLUA, TypeOfAdminApprovalMode, FilterAdministratorToken, ConsentPromptBehaviorAdmin
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+
+Enable-LocalUser -Name "LocalAdmin"
+
+Disable-LocalUser -Name "LocalAdmin"
+
+
+$password = Read-Host "Enter new LocalAdmin password" -AsSecureString
+Set-LocalUser -Name "LocalAdmin" -Password $password
+
+
+or 
+
+
+net user LocalAdmin *
+
+net user LocalAdmin /active:yes
+
+Get-LocalUser -Name "LocalAdmin"
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+
+runas /user:.\LocalAdmin "powershell.exe -NoExit"
+
+
+runas /user:.\computer "powershell.exe -NoExit"
+
+
+runas /user:.\LocalAdmin "pwsh.exe -NoExit"
+
+
+tsdiscon
+
+
+$cred = Get-Credential -UserName ".\LocalAdmin" -Message "Enter LocalAdmin password"
+
+
+Start-Process -FilePath "powershell.exe" -Credential $cred -LoadUserProfile
+
+
+
