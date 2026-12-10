@@ -287,3 +287,56 @@ sfc /scannow
 
 ************************************************************************************************************************************
 
+
+$sst = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
+$sst.Import("$env:USERPROFILE\Downloads\roots.sst")
+
+$store = Get-Item Cert:\LocalMachine\Root
+$store.Open("ReadWrite")
+
+$existing = @($store.Certificates.Thumbprint)
+$added = 0
+$skipped = 0
+
+try {
+    foreach ($cert in $sst) {
+        if ($cert.Thumbprint -notin $existing) {
+            $store.Add($cert)
+            $existing += $cert.Thumbprint
+            $added++
+        } else {
+            $skipped++
+        }
+    }
+} finally {
+    $store.Close()
+}
+
+[PSCustomObject]@{
+    Downloaded = $sst.Count
+    Added      = $added
+    Skipped    = $skipped
+    TotalRoots = (Get-ChildItem Cert:\LocalMachine\Root).Count
+}
+
+
+************************************************************************************************************************************
+
+Get-ChildItem Cert:\LocalMachine\Root |
+Where-Object { $_.Thumbprint -notin $sst.Thumbprint } |
+Format-List Subject, Issuer, Thumbprint, NotBefore, NotAfter
+
+
+************************************************************************************************************************************
+
+
+Get-ChildItem Cert:\LocalMachine\Root |
+Group-Object Thumbprint |
+Where-Object { $_.Count -gt 1 }
+
+
+************************************************************************************************************************************
+
+
+
+
