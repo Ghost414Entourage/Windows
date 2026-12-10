@@ -14,6 +14,16 @@ certutil -store Root
 
 certlm.msc
 
+
+
+certsrv.msc	Certification Authority management console
+certlm.msc	Local computer certificate store
+certmgr.msc	Current user certificate store
+certtmpl.msc	Certificate template management
+certutil -ping	Test CA connectivity
+certutil -config - -ping	Discover and test a CA
+Get-Service CertSvc	Check certificate service status
+
 ************************************************************************************************************************************
 
 cd "$env:USERPROFILE\Downloads"
