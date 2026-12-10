@@ -227,3 +227,13 @@ dnscmd /zoneprint corp.local
 dnscmd /clearcache
 
 --------------------------------------------------------------
+
+Get-DnsClientCache
+
+
+ipconfig /displaydns
+
+
+Clear-DnsClientCache
+
+--------------------------------------------------------------
