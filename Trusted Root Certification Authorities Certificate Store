@@ -89,5 +89,27 @@ Certutil.exe -generateSSTFromWU roots.sst
 certutil -generateSSTFromWU "$env:USERPROFILE\Downloads\roots.sst"
 
 
+************************************************************************************************************************************
+
+Local machine root CAs:
+(Get-ChildItem Cert:\LocalMachine\Root).Count
+
+
+Current user root CAs:
+(Get-ChildItem Cert:\CurrentUser\Root).Count
+
+
+Total unique trusted root CAs across both stores (excluding duplicates):
+(Get-ChildItem Cert:\LocalMachine\Root, Cert:\CurrentUser\Root | Sort-Object Thumbprint -Unique).Count
+
+
+Intermediate CAs:
+(Get-ChildItem Cert:\LocalMachine\CA).Count
+
+************************************************************************************************************************************
+
+
+$certs = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection; $certs.Import("$env:USERPROFILE\Downloads\roots.sst"); $certs.Count
+
 
 
