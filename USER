@@ -193,3 +193,26 @@ hostname
 Rename-Computer -NewName "WORKSTATION" -Force
 
 ------------------------------------------------------------------------------------------------------------------------
+
+
+Get-CimInstance Win32_UserProfile | Select-Object LocalPath, SID, Loaded, LastUseTime
+
+
+Get-LocalUser
+
+
+Get-LocalUser | Where-Object Enabled
+
+
+reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\ProfileList" /s
+
+
+SystemPropertiesAdvanced.exe
+
+
+lusrmgr.msc
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+
