@@ -24,6 +24,10 @@ dotnet --list-runtimes
 
 Get-FileHash ".\Dell-Command-Update-for-Win32_WYJ59_WIN64_5.7.2_A00.EXE" -Algorithm SHA256
 
+Get-ChildItem "$env:USERPROFILE\Downloads" -Filter *.exe -File | Get-FileHash -Algorithm SHA256 | Format-List
+
+Get-ChildItem "$env:USERPROFILE\Downloads" -File | Get-FileHash -Algorithm SHA256 | Format-List
+
 (Get-FileHash ".\Dell-Command-Update-for-Win32_WYJ59_WIN64_5.7.2_A00.EXE" -Algorithm SHA256).Hash -eq "5c20e1a352fdbc0a9759504db37c7b8c694f4024f5f5313c5130c0959be8d484"
 
 
@@ -34,6 +38,7 @@ Get-ChildItem "C:\Program Files\Dell","C:\Program Files (x86)\Dell" -Filter "dcu
 
 
 C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe
+
 
 
 cd "C:\Program Files (x86)\Dell\CommandUpdate"
@@ -53,16 +58,20 @@ cd "C:\Program Files (x86)\Dell\CommandUpdate"
 
 
 
-
+======================================================================================================================================================================================================================================
 
 
 
 $os = Get-CimInstance Win32_OperatingSystem; $arch = [System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture; Write-Host "System: $($os.Caption) | Build: $($os.BuildNumber) | Architecture: $arch" -ForegroundColor Cyan; $packages = winget search --id Microsoft.DotNet.DesktopRuntime --source winget --accept-source-agreements --verbose-logs | ForEach-Object { if ($_ -match '(Microsoft\.DotNet\.DesktopRuntime\.\d+)\s+(\d+\.\d+\.\d+)(?:\s|$)') { [PSCustomObject]@{Id=$Matches[1];Version=[version]$Matches[2]} } } | Sort-Object Version -Descending; $installed = $false; foreach ($p in $packages) { Write-Host "Attempting $($p.Id) version $($p.Version)" -ForegroundColor Cyan; winget install --id $p.Id --version "$($p.Version)" --exact --source winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements --verbose-logs; $code = $LASTEXITCODE; Write-Host "WinGet exit code: $code"; if ($code -eq 0) { Write-Host "Successfully installed $($p.Version)" -ForegroundColor Green; $installed = $true; break }; if ($code -eq -1978335216) { Write-Warning "No compatible installer. Trying older version."; continue }; Write-Warning "Installation stopped: $code"; break }; if (-not $installed) { Write-Warning "No runtime installation completed." }
 
 
+& { $os = Get-CimInstance Win32_OperatingSystem; $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1; $arch = switch ($cpu.Architecture) { 0 { "x86" } 9 { if ($cpu.AddressWidth -eq 32) { "x86" } else { "x64" } } 12 { "arm64" } default { "unknown" } }; Write-Host "System: $($os.Caption) | Build: $($os.BuildNumber) | CPU: $($cpu.Name) | Architecture: $arch" -ForegroundColor Cyan; if ($arch -eq "unknown") { Write-Error "Unsupported or unknown processor architecture."; return }; $packages = winget search --id Microsoft.DotNet.DesktopRuntime --source winget --accept-source-agreements --verbose-logs | ForEach-Object { if ($_ -match '(Microsoft\.DotNet\.DesktopRuntime\.\d+)\s+(\d+\.\d+\.\d+)(?:\s|$)') { [PSCustomObject]@{Id=$Matches[1];Version=[version]$Matches[2]} } } | Sort-Object Version -Descending; $installed = $false; foreach ($p in $packages) { Write-Host "Attempting $($p.Id) version $($p.Version) for $arch" -ForegroundColor Cyan; winget install --id $p.Id --version "$($p.Version)" --architecture $arch --exact --source winget --silent --disable-interactivity --accept-package-agreements --accept-source-agreements --verbose-logs; $code = $LASTEXITCODE; Write-Host "WinGet exit code: $code"; if ($code -eq 0) { Write-Host "Successfully installed $($p.Version) ($arch)" -ForegroundColor Green; $installed = $true; break }; if ($code -eq -1978335189) { Write-Host "No applicable upgrade available." -ForegroundColor Yellow; return }; if ($code -in @(-1978335216,-1978334957)) { Write-Warning "Incompatible runtime. Trying older version."; continue }; Write-Warning "Installation stopped: $code"; break }; if (-not $installed) { Write-Warning "No runtime installation completed." } }
 
 
+dotnet --list-runtimes
 
+
+Test-Path "$env:ProgramFiles\dotnet\dotnet.exe"
 
 
 
