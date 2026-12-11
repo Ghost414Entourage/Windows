@@ -28,6 +28,8 @@ Get-ChildItem "$env:USERPROFILE\Downloads" -Filter *.exe -File | Get-FileHash -A
 
 Get-ChildItem "$env:USERPROFILE\Downloads" -File | Get-FileHash -Algorithm SHA256 | Format-List
 
+Get-ChildItem "$env:USERPROFILE\Downloads" -File -Recurse | Get-FileHash -Algorithm SHA256 | Format-List
+
 (Get-FileHash ".\Dell-Command-Update-for-Win32_WYJ59_WIN64_5.7.2_A00.EXE" -Algorithm SHA256).Hash -eq "5c20e1a352fdbc0a9759504db37c7b8c694f4024f5f5313c5130c0959be8d484"
 
 
