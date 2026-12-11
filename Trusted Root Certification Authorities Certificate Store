@@ -337,6 +337,11 @@ Where-Object { $_.Count -gt 1 }
 
 ************************************************************************************************************************************
 
+(Get-ChildItem Cert:\LocalMachine\Root).Count
+(Get-ChildItem Cert:\LocalMachine\AuthRoot).Count
+(Get-ChildItem Cert:\LocalMachine\Disallowed).Count
+(Get-ChildItem Cert:\CurrentUser\Root).Count
 
+************************************************************************************************************************************
 
 
