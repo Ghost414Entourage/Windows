@@ -167,6 +167,23 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File ".\Baseline-LocalI
 Select-String -Path ".\BaselineInstall-20261207-0321-02.log" -Pattern "error|failed|failure|denied|cannot|invalid|warning" -Context 2,2
 
 
+Copy-Item ".\LGPO_30\LGPO.exe" "C:\Users\computer\Downloads\Windows11-SecurityBaseline\Windows 11 v26H2 Security Baseline v2\Scripts\Tools\"
+
+Test-Path .\Scripts\Tools\LGPO.exe
+
+
+
+++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
+cd "C:\Users\computer\Downloads\Windows11-SecurityBaseline\Windows 11 v26H2 Security Baseline v2\Scripts"
+
+(Get-Content ".\Baseline-LocalInstall.ps1" -Raw).Replace('$lines | foreach { Log $_ }', '$lines | foreach { Log $_; Write-Host $_ }') | Set-Content ".\Baseline-LocalInstall-Verbose.ps1" -Encoding UTF8
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass -Force
+
+.\Baseline-LocalInstall-Verbose.ps1 -Win11NonDomainJoined -Verbose
+
+
 ====================================================================================================================================================================
 
 
