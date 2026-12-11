@@ -342,6 +342,17 @@ Where-Object { $_.Count -gt 1 }
 (Get-ChildItem Cert:\LocalMachine\Disallowed).Count
 (Get-ChildItem Cert:\CurrentUser\Root).Count
 
+
+certutil -setreg chain\ChainCacheResyncFiletime @now
+
+certutil -urlcache *
+
+certutil -urlcache * delete
+
+certutil -f -verifyCTL AuthRootWU
+certutil -f -verifyCTL DisallowedWU
+
+certutil -verifyCTL AuthRoot
+certutil -verifyCTL Disallowed
+
 ************************************************************************************************************************************
-
-
