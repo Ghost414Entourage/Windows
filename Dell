@@ -76,7 +76,7 @@ dotnet --list-runtimes
 Test-Path "$env:ProgramFiles\dotnet\dotnet.exe"
 
 
-
+$env:Path = [Environment]::GetEnvironmentVariable("Path","Machine") + ";" + [Environment]::GetEnvironmentVariable("Path","User"); dotnet --list-runtimes
 
 
 
