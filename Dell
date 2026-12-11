@@ -38,9 +38,14 @@ Get-ChildItem "$env:USERPROFILE\Downloads" -File -Recurse | Get-FileHash -Algori
 
 Get-ChildItem "C:\Program Files\Dell","C:\Program Files (x86)\Dell" -Filter "dcu-cli.exe" -Recurse -ErrorAction SilentlyContinue
 
+Get-ChildItem -Path "C:\" -Filter "dcu-cli.exe" -File -Recurse -Force -ErrorAction SilentlyContinue | Select-Object -ExpandProperty FullName
+
+Get-PSDrive -PSProvider FileSystem | ForEach-Object { Get-ChildItem -Path $_.Root -Filter "dcu-cli.exe" -File -Recurse -Force -ErrorAction SilentlyContinue } | Select-Object -ExpandProperty FullName
+
+Get-PSDrive -PSProvider FileSystem | ForEach-Object { Write-Host "Searching $($_.Root)" -ForegroundColor Cyan; Get-ChildItem -Path $_.Root -Filter "dcu-cli.exe" -File -Recurse -Force -ErrorAction SilentlyContinue | Select-Object FullName, Length, LastWriteTime }
+
 
 C:\Program Files (x86)\Dell\CommandUpdate\dcu-cli.exe
-
 
 
 cd "C:\Program Files (x86)\Dell\CommandUpdate"
