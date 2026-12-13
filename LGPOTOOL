@@ -483,6 +483,25 @@ Advanced Audit Policy auditpol.exe
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 
+$Support = "C:\Users\computer\Downloads\STIG-GPO-Package\Support Files"
+$Target = "$Support\Local Policies\DoD Windows 11 v2r11"
+$LGPO = "C:\Users\computer\Downloads\lgpo\LGPO_30\LGPO.exe"
+
+Copy-Item $LGPO -Destination $Target -ErrorAction Stop
+Copy-Item "$Support\Sample_LGPO.bat" -Destination $Target -ErrorAction Stop
+
+Set-Location $Target
+Get-ChildItem
+
+-----------------------------------------------------------------------------------------------------------------
+
+
+Set-Location "C:\Users\computer\Downloads\STIG-GPO-Package\Support Files\Local Policies\DoD Windows 11 v2r11"
+
+
+.\LGPO.exe /g ".\GPOs" /v
+
+
 
 
 
