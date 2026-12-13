@@ -503,7 +503,20 @@ Set-Location "C:\Users\computer\Downloads\STIG-GPO-Package\Support Files\Local P
 
 
 
+Select-String -Path $INF -Pattern "^SeImpersonatePrivilege"
 
+
+
+-------------------------------------------------------------------------------
+
+
+$SID = 'S-1-5-99-216390572-1995538116-3857911515-2404958512-2623887229'
+
+(Get-Content $INF -Raw).Replace(",$SID,",",*$SID,") |
+    Set-Content -Path $INF -Encoding Unicode
+
+
+---------------------------------------------------------------------------------
 
 
 
