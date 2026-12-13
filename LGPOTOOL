@@ -547,5 +547,11 @@ Set-Location "C:\Users\computer\Downloads\STIG-GPO-Package\Support Files\Local P
 .\LGPO.exe /g ".\GPOs" /v
 
 
+C:\Users\computer\Downloads\STIG-GPO-Package\Support Files\Local Policies\DoD Windows 11 v2r11\GPOs\{AD65F366-42BD-4DE3-8723-2D8357F3DC39}\DomainSysvol\GPO\Machine\microsoft\windows nt\SecEdit\GptTmpl.inf
+
+
+notepad.exe "C:\Users\computer\Downloads\STIG-GPO-Package\Support Files\Local Policies\DoD Windows 11 v2r11\GPOs\{AD65F366-42BD-4DE3-8723-2D8357F3DC39}\DomainSysvol\GPO\Machine\microsoft\windows nt\SecEdit\GptTmpl.inf"
+
+
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
