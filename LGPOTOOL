@@ -555,3 +555,11 @@ notepad.exe "C:\Users\computer\Downloads\STIG-GPO-Package\Support Files\Local Po
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+
+$Path = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System"
+
+Set-ItemProperty -Path $Path -Name LegalNoticeCaption -Value ""
+Set-ItemProperty -Path $Path -Name LegalNoticeText -Value ""
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
