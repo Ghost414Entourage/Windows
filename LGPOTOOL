@@ -503,8 +503,22 @@ Set-Location "C:\Users\computer\Downloads\STIG-GPO-Package\Support Files\Local P
 
 
 
-Select-String -Path $INF -Pattern "^SeImpersonatePrivilege"
+-------------------------------------------------------------------------------
 
+
+$Base = "C:\Users\computer\Downloads\STIG-GPO-Package\Support Files\Local Policies\DoD Windows 11 v2r11"
+
+$INF = (Get-ChildItem "$Base\GPOs" -Filter GptTmpl.inf -Recurse).FullName
+
+$INF
+
+
+-------------------------------------------------------------------------------
+
+
+Get-Content "C:\Users\computer\Downloads\STIG-GPO-Package\Known Issues.txt"
+
+Get-Content $INF
 
 
 -------------------------------------------------------------------------------
@@ -519,4 +533,19 @@ $SID = 'S-1-5-99-216390572-1995538116-3857911515-2404958512-2623887229'
 ---------------------------------------------------------------------------------
 
 
+Select-String -Path $INF -Pattern "^SeImpersonatePrivilege"
+
+
+secedit /validate "$INF"
+
+
+gpupdate /force
+
+
+Set-Location "C:\Users\computer\Downloads\STIG-GPO-Package\Support Files\Local Policies\DoD Windows 11 v2r11"
+
+.\LGPO.exe /g ".\GPOs" /v
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
