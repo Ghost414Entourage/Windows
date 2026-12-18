@@ -27,3 +27,7 @@ Set-Service -Name w32time -StartupType Automatic
 
 
 w32tm /query /source
+
+w32tm /stripchart /computer:time.windows.com /dataonly
+
+
