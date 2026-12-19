@@ -9,3 +9,4 @@ Expand Internet Information Services > Web Management Tools
 
 Press Win + R, type inetmgr
 
+Enable-WindowsOptionalFeature -Online -FeatureName IIS-ManagementConsole -All   
