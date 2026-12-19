@@ -10,3 +10,11 @@ Expand Internet Information Services > Web Management Tools
 Press Win + R, type inetmgr
 
 Enable-WindowsOptionalFeature -Online -FeatureName IIS-ManagementConsole -All   
+
+& "$env:windir\System32\inetsrv\InetMgr.exe"
+
+Get-WindowsOptionalFeature -Online -FeatureName IIS-ManagementConsole
+
+Test-Path "$env:windir\System32\inetsrv\InetMgr.exe"
+
+
