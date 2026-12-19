@@ -18,3 +18,18 @@ Get-WindowsOptionalFeature -Online -FeatureName IIS-ManagementConsole
 Test-Path "$env:windir\System32\inetsrv\InetMgr.exe"
 
 $env:Path += ";$env:windir\System32\inetsrv"
+
+Disable-WindowsOptionalFeature -Online -FeatureName IIS-ManagementConsole
+
+Get-WindowsOptionalFeature -Online -FeatureName IIS-ManagementConsole
+
+Disable-WindowsOptionalFeature -Online -FeatureName IIS-WebServerRole
+
+Stop-Service W3SVC
+
+Set-Service W3SVC -StartupType Disabled
+
+Disable-WindowsOptionalFeature -Online -FeatureName IIS-WebServerRole
+
+Get-NetTCPConnection -LocalPort 80 -State Listen -ErrorAction SilentlyContinue
+
