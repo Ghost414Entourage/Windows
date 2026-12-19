@@ -17,4 +17,4 @@ Get-WindowsOptionalFeature -Online -FeatureName IIS-ManagementConsole
 
 Test-Path "$env:windir\System32\inetsrv\InetMgr.exe"
 
-
+$env:Path += ";$env:windir\System32\inetsrv"
