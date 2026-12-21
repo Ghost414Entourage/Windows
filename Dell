@@ -7,6 +7,8 @@ https://www.dell.com/support/contents/en-us/Category/product-support/self-suppor
 
 Get-CimInstance Win32_ComputerSystem | Select-Object Manufacturer, Model, SystemFamily, SystemSKUNumber
 
+(Get-CimInstance -ClassName Win32_BIOS).SerialNumber
+
 ==========================================================================================================================================================================
 
 
