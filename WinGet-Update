@@ -255,16 +255,29 @@ $s = New-Object -ComObject Microsoft.Update.Session; $u = $s.CreateUpdateSearche
 
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-start ms-windows-store://pdp/?productid=9nblggh4nns1
+# Open Microsoft Store App Installer
+Start-Process "ms-windows-store://pdp/?productid=9nblggh4nns1"
 
+# Check PowerShell Gallery
 Get-PSRepository -Name PSGallery
 
-Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery
+# Install the WinGet PowerShell module
 Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery -Verbose
 
+# Import the module
+Import-Module Microsoft.WinGet.Client
+
+# Repair and update WinGet
 Repair-WinGetPackageManager -Force -Latest
 
+# Verify the installed module
 Get-InstalledModule Microsoft.WinGet.Client | Select-Object Name, Version, InstalledLocation, Repository
+
+# Check whether the WinGet executable exists
+Test-Path "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe"
+
+# Verify WinGet functionality
+winget --version
 
 Test-Path "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe"
 
