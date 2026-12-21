@@ -230,6 +230,9 @@ New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstal
 
 New-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft.Windows.ApplicationCompatibilityFixDatabase.sdb' -Name 'DisplayVersion' -Value 'N/A' -PropertyType String -Force
 
+Get-AppxPackage | Select-Object Name, Version, Status | Sort-Object Name
+
+
 
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
