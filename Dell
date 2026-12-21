@@ -226,6 +226,8 @@ winget search dell
 
 -------------------------------------------------------------------------------------------------------------------------------------------------------------
 
+(Get-Item .\SupportAssistinstaller.exe).VersionInfo | Select-Object ProductName, ProductVersion, FileVersion, FileDescription, CompanyName | Format-List
+
 cd $home\Downloads
 
 Get-ChildItem *SupportAssist*
