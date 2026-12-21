@@ -11,8 +11,6 @@ OptiPlex 3070 Micro
 cd "$env:USERPROFILE\Downloads"
 
 
-dotnet --list-runtimes
-
 
 Get-FileHash ".\Dell-Command-Update-for-Win32_WYJ59_WIN64_5.7.2_A00.EXE" -Algorithm SHA256
 
