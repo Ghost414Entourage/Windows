@@ -181,7 +181,6 @@ $v = Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion"; "$($
 
 winget upgrade --id Microsoft.AppInstaller --exact --source winget
 
-winget --version
 
 winget source list
 
@@ -278,6 +277,12 @@ Test-Path "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe"
 
 # Verify WinGet functionality
 winget --version
+
+
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
+
+[Net.ServicePointManager]::SecurityProtocol
+
 
 Test-Path "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe"
 
