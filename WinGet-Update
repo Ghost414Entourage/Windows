@@ -121,6 +121,7 @@ https://github.com/microsoft/winget-cli/releases
 
 
 https://support.microsoft.com/en-us/servicing/os/windows-11/2026/09/windows-11-version-26h2-update-history
+
 winver
 
 -----------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -230,9 +231,15 @@ New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstal
 
 New-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft.Windows.ApplicationCompatibilityFixDatabase.sdb' -Name 'DisplayVersion' -Value 'N/A' -PropertyType String -Force
 
+
++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
+
 Get-AppxPackage | Select-Object Name, Version, Status | Sort-Object Name
 
 Get-AppxPackage -Name Microsoft.Windows.DevHome | Remove-AppxPackage
+
+Get-AppxPackage -AllUsers -Name Microsoft.Windows.DevHome |
+Remove-AppxPackage -AllUsers
 
 
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
