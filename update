@@ -1,0 +1,987 @@
+& {
+
+# ============================================================
+# INTERACTIVE WINDOWS UPDATE MANAGER
+# Paste directly into Windows PowerShell as Administrator
+# ============================================================
+
+$ErrorActionPreference = "Stop"
+
+# Check Administrator privileges
+
+$Identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+$Principal = New-Object Security.Principal.WindowsPrincipal($Identity)
+
+if (-not $Principal.IsInRole(
+    [Security.Principal.WindowsBuiltInRole]::Administrator
+)) {
+    Write-Host "ERROR: Run PowerShell as Administrator." -ForegroundColor Red
+    return
+}
+
+# ============================================================
+# Helper functions
+# ============================================================
+
+function Read-UpdateChoice {
+    param(
+        [string]$Prompt,
+        [string[]]$Options,
+        [string]$Default
+    )
+
+    do {
+        $Answer = ([string](Read-Host $Prompt)).Trim().ToUpperInvariant()
+
+        if ($Answer -eq "") {
+            $Answer = $Default
+        }
+
+        if ($Answer -in $Options) {
+            return $Answer
+        }
+
+        Write-Host "Invalid selection. Please try again." -ForegroundColor Red
+
+    } while ($true)
+}
+
+function New-UpdateSource {
+    param(
+        [string]$Name,
+        [int]$ServerSelection,
+        [string]$ServiceID = ""
+    )
+
+    [PSCustomObject]@{
+        Name            = $Name
+        ServerSelection = $ServerSelection
+        ServiceID       = $ServiceID
+    }
+}
+
+function Get-UpdateResultText {
+    param([int]$Code)
+
+    switch ($Code) {
+        0 { "Not started" }
+        1 { "In progress" }
+        2 { "Succeeded" }
+        3 { "Succeeded with errors" }
+        4 { "Failed" }
+        5 { "Aborted" }
+        default { "Unknown result ($Code)" }
+    }
+}
+
+# ============================================================
+# Initialize Windows Update Agent
+# ============================================================
+
+Write-Host ""
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host "          INTERACTIVE WINDOWS UPDATE MANAGER" -ForegroundColor Cyan
+Write-Host "============================================================" -ForegroundColor Cyan
+
+try {
+    $Session = New-Object -ComObject Microsoft.Update.Session
+    $Session.ClientApplicationID = "Interactive Windows Update Manager"
+
+    $ServiceManager = New-Object -ComObject Microsoft.Update.ServiceManager
+}
+catch {
+    Write-Host "Unable to initialize Windows Update Agent." -ForegroundColor Red
+    Write-Host $_.Exception.Message -ForegroundColor Red
+    return
+}
+
+$MicrosoftUpdateID = "7971f918-a847-4430-9279-4a52d1efe18d"
+$WindowsUpdateID   = "9482f4b4-e343-43b6-b170-9a65bc822c77"
+
+$MicrosoftUpdateRegistered = $false
+$ManagedServerDetected = $false
+$AdditionalSources = @()
+$RegisteredServices = @()
+
+# ============================================================
+# Detect registered update services
+# ============================================================
+
+Write-Host "`nDetecting registered update services..." -ForegroundColor Cyan
+
+try {
+    foreach ($Service in $ServiceManager.Services) {
+
+        $ServiceID = ([string]$Service.ServiceID).Trim("{}")
+
+        $RegisteredServices += [PSCustomObject]@{
+            Name                 = $Service.Name
+            ServiceID            = $ServiceID
+            Managed              = $Service.IsManaged
+            RegisteredWithAU     = $Service.IsRegisteredWithAU
+            DefaultService       = $Service.IsDefaultAUService
+            OfflineScanPackage   = $Service.IsScanPackageService
+        }
+
+        if ($Service.IsScanPackageService) {
+            continue
+        }
+
+        if ($Service.IsManaged) {
+            $ManagedServerDetected = $true
+            continue
+        }
+
+        if ($ServiceID -eq $MicrosoftUpdateID) {
+            $MicrosoftUpdateRegistered = $true
+            continue
+        }
+
+        if ($ServiceID -eq $WindowsUpdateID) {
+            continue
+        }
+
+        if ($ServiceID) {
+            $AdditionalSources += New-UpdateSource `
+                -Name "$($Service.Name) ($ServiceID)" `
+                -ServerSelection 3 `
+                -ServiceID $ServiceID
+        }
+    }
+}
+catch {
+    Write-Warning "Unable to retrieve the complete service list."
+    Write-Warning $_.Exception.Message
+}
+
+if ($RegisteredServices.Count -gt 0) {
+    $RegisteredServices | Format-List | Out-Host
+}
+
+Write-Host "Microsoft Update registered: $MicrosoftUpdateRegistered" -ForegroundColor Yellow
+Write-Host "Managed server detected:     $ManagedServerDetected" -ForegroundColor Yellow
+
+# ============================================================
+# Build server selection menu
+# ============================================================
+
+$Sources = @(
+    New-UpdateSource -Name "Default configured update server" -ServerSelection 0
+
+    New-UpdateSource -Name "Windows Update (Public)" -ServerSelection 2
+
+    New-UpdateSource `
+        -Name "Microsoft Update (Public)" `
+        -ServerSelection 3 `
+        -ServiceID $MicrosoftUpdateID
+)
+
+if ($ManagedServerDetected) {
+    $Sources += New-UpdateSource `
+        -Name "Managed Update Server (WSUS)" `
+        -ServerSelection 1
+}
+
+$Sources += $AdditionalSources
+
+Write-Host ""
+Write-Host "============================================================" -ForegroundColor Cyan
+Write-Host "                   SELECT UPDATE SERVER" -ForegroundColor Cyan
+Write-Host "============================================================" -ForegroundColor Cyan
+
+$ValidChoices = @("A", "Q")
+
+for ($i = 0; $i -lt $Sources.Count; $i++) {
+
+    $Number = $i + 1
+
+    Write-Host "[$Number] $($Sources[$i].Name)" -ForegroundColor White
+
+    $ValidChoices += [string]$Number
+}
+
+Write-Host ""
+Write-Host "[A] Search ALL listed update servers" -ForegroundColor Green
+Write-Host "[Q] Quit" -ForegroundColor Red
+Write-Host ""
+
+if (-not $MicrosoftUpdateRegistered) {
+    Write-Host "Microsoft Update is not currently registered." -ForegroundColor Yellow
+}
+
+if (-not $ManagedServerDetected) {
+    Write-Host "No managed WSUS service detected." -ForegroundColor DarkGray
+}
+
+Write-Host ""
+
+$ServerChoice = Read-UpdateChoice `
+    -Prompt "Which update server would you like to use? (Default: 1)" `
+    -Options $ValidChoices `
+    -Default "1"
+
+if ($ServerChoice -eq "Q") {
+    Write-Host "Exiting..." -ForegroundColor Yellow
+    return
+}
+
+if ($ServerChoice -eq "A") {
+    $SelectedSources = @($Sources)
+}
+else {
+    $SelectedSources = @($Sources[([int]$ServerChoice - 1)])
+}
+
+# ============================================================
+# Microsoft Update registration
+# ============================================================
+
+if (
+    ($SelectedSources.ServiceID -contains $MicrosoftUpdateID) -and
+    (-not $MicrosoftUpdateRegistered)
+) {
+
+    Write-Host ""
+    Write-Host "Microsoft Update is not registered on this computer." -ForegroundColor Yellow
+    Write-Host "Registration allows scanning for additional Microsoft products." -ForegroundColor Yellow
+    Write-Host "Registration will persist after this script exits." -ForegroundColor Yellow
+
+    $RegisterChoice = Read-UpdateChoice `
+        -Prompt "Register Microsoft Update? [Y/N] (Default: N)" `
+        -Options @("Y", "N") `
+        -Default "N"
+
+    if ($RegisterChoice -eq "Y") {
+
+        try {
+            Write-Host "`nRegistering Microsoft Update..." -ForegroundColor Cyan
+
+            # Online registration without requesting a change
+            # to the Automatic Updates service.
+
+            [void]$ServiceManager.AddService2(
+                $MicrosoftUpdateID,
+                2,
+                ""
+            )
+
+            $MicrosoftUpdateRegistered = $true
+
+            Write-Host "Microsoft Update registered successfully." -ForegroundColor Green
+        }
+        catch {
+            Write-Host "Microsoft Update registration failed." -ForegroundColor Red
+            Write-Host $_.Exception.Message -ForegroundColor Red
+        }
+    }
+
+    if (-not $MicrosoftUpdateRegistered) {
+
+        Write-Host "Microsoft Update will be excluded." -ForegroundColor Yellow
+
+        $SelectedSources = @(
+            $SelectedSources | Where-Object {
+                $_.ServiceID -ne $MicrosoftUpdateID
+            }
+        )
+    }
+}
+
+if ($SelectedSources.Count -eq 0) {
+    Write-Host "No update servers selected." -ForegroundColor Yellow
+    return
+}
+
+Write-Host ""
+Write-Host "Selected update servers:" -ForegroundColor Green
+
+foreach ($Source in $SelectedSources) {
+    Write-Host "  - $($Source.Name)" -ForegroundColor White
+}
+
+# ============================================================
+# Main search and installation loop
+# ============================================================
+
+do {
+
+    $UpdateList = [System.Collections.Generic.List[object]]::new()
+    $SeenUpdates = @{}
+    $SupersededIDs = @{}
+    $SearchSummary = @()
+
+    $Duplicates = 0
+    $SearchFailures = 0
+    $SearchWarnings = 0
+
+    $RebootNeeded = $false
+    $QuitRequested = $false
+
+    # Explicitly search hidden and visible uninstalled updates.
+
+    $SearchCriteria = "(IsInstalled=0 and IsHidden=0) or (IsInstalled=0 and IsHidden=1)"
+
+    # ========================================================
+    # Search each selected server
+    # ========================================================
+
+    foreach ($Source in $SelectedSources) {
+
+        Write-Host ""
+        Write-Host "============================================================" -ForegroundColor Cyan
+        Write-Host "SEARCHING: $($Source.Name)" -ForegroundColor Cyan
+        Write-Host "============================================================" -ForegroundColor Cyan
+
+        $FoundCount = 0
+        $UniqueCount = 0
+
+        try {
+
+            $Searcher = $Session.CreateUpdateSearcher()
+
+            $Searcher.Online = $true
+
+            $Searcher.IncludePotentiallySupersededUpdates = $true
+
+            $Searcher.ServerSelection = $Source.ServerSelection
+
+            if ($Source.ServerSelection -eq 3) {
+                $Searcher.ServiceID = $Source.ServiceID
+            }
+
+            Write-Host "Searching for all available updates..." -ForegroundColor Cyan
+
+            $Results = $Searcher.Search($SearchCriteria)
+
+            $FoundCount = $Results.Updates.Count
+
+            $SearchStatus = Get-UpdateResultText $Results.ResultCode
+
+            Write-Host "Search result: $SearchStatus" -ForegroundColor Yellow
+            Write-Host "Updates returned: $FoundCount" -ForegroundColor Green
+
+            if ($Results.ResultCode -ne 2) {
+
+                $SearchWarnings++
+
+                Write-Warning "Search results may be incomplete."
+
+                foreach ($WarningItem in $Results.Warnings) {
+                    Write-Warning $WarningItem.Message
+                }
+            }
+
+            for ($i = 0; $i -lt $FoundCount; $i++) {
+
+                $Update = $Results.Updates.Item($i)
+
+                $UpdateID = $Update.Identity.UpdateID
+                $Revision = $Update.Identity.RevisionNumber
+
+                $UniqueKey = "$UpdateID|$Revision"
+
+                # Avoid duplicate updates from multiple servers.
+
+                if ($SeenUpdates.ContainsKey($UniqueKey)) {
+
+                    $Duplicates++
+
+                    $SeenUpdates[$UniqueKey].Sources += ", $($Source.Name)"
+
+                    continue
+                }
+
+                # Collect superseded update identifiers.
+
+                foreach ($OldID in $Update.SupersededUpdateIDs) {
+                    $SupersededIDs[$OldID] = $true
+                }
+
+                $UpdateType = if ($Update.Type -eq 2) {
+                    "Driver"
+                }
+                else {
+                    "Software"
+                }
+
+                $Entry = [PSCustomObject]@{
+                    Number       = $UpdateList.Count + 1
+                    KB           = $Update.KBArticleIDs -join ", "
+                    Title        = $Update.Title
+                    UpdateID     = $UpdateID
+                    Revision     = $Revision
+                    Type         = $UpdateType
+                    Hidden       = $Update.IsHidden
+                    Optional     = $Update.BrowseOnly
+                    Beta         = $Update.IsBeta
+                    Downloaded   = $Update.IsDownloaded
+                    Mandatory    = $Update.IsMandatory
+                    Superseded   = $false
+                    Severity     = $Update.MsrcSeverity
+                    SizeMB       = [math]::Round($Update.MaxDownloadSize / 1MB, 2)
+                    Sources      = $Source.Name
+                    UpdateObject = $Update
+                    Status       = "Not processed"
+                    Outcome      = "Pending"
+                    HResult      = ""
+                }
+
+                $UpdateList.Add($Entry)
+
+                $SeenUpdates[$UniqueKey] = $Entry
+
+                $UniqueCount++
+            }
+
+            Write-Host "New unique updates: $UniqueCount" -ForegroundColor Green
+
+            $SearchSummary += [PSCustomObject]@{
+                Server = $Source.Name
+                Found  = $FoundCount
+                Unique = $UniqueCount
+                Status = $SearchStatus
+            }
+        }
+        catch {
+
+            $SearchFailures++
+
+            Write-Host "Search failed: $($_.Exception.Message)" -ForegroundColor Red
+
+            $SearchSummary += [PSCustomObject]@{
+                Server = $Source.Name
+                Found  = $FoundCount
+                Unique = $UniqueCount
+                Status = "Error: $($_.Exception.Message)"
+            }
+
+            continue
+        }
+    }
+
+    # ========================================================
+    # Identify superseded updates
+    # ========================================================
+
+    foreach ($Entry in $UpdateList) {
+
+        if ($SupersededIDs.ContainsKey($Entry.UpdateID)) {
+            $Entry.Superseded = $true
+        }
+    }
+
+    # ========================================================
+    # Search summary
+    # ========================================================
+
+    $Total = $UpdateList.Count
+
+    Write-Host ""
+    Write-Host "============================================================" -ForegroundColor Cyan
+    Write-Host "                     SEARCH SUMMARY" -ForegroundColor Cyan
+    Write-Host "============================================================" -ForegroundColor Cyan
+
+    $SearchSummary |
+        Format-Table Server, Found, Unique, Status -AutoSize -Wrap |
+        Out-Host
+
+    $SoftwareCount = @($UpdateList | Where-Object { $_.Type -eq "Software" }).Count
+    $DriverCount = @($UpdateList | Where-Object { $_.Type -eq "Driver" }).Count
+    $HiddenCount = @($UpdateList | Where-Object { $_.Hidden }).Count
+    $OptionalCount = @($UpdateList | Where-Object { $_.Optional }).Count
+    $BetaCount = @($UpdateList | Where-Object { $_.Beta }).Count
+    $MandatoryCount = @($UpdateList | Where-Object { $_.Mandatory }).Count
+    $SupersededCount = @($UpdateList | Where-Object { $_.Superseded }).Count
+    $DownloadedCount = @($UpdateList | Where-Object { $_.Downloaded }).Count
+
+    Write-Host "Total unique updates:      $Total" -ForegroundColor Green
+    Write-Host "Software updates:          $SoftwareCount" -ForegroundColor White
+    Write-Host "Driver updates:            $DriverCount" -ForegroundColor Yellow
+    Write-Host "Hidden updates:            $HiddenCount" -ForegroundColor Yellow
+    Write-Host "Optional updates:          $OptionalCount" -ForegroundColor Yellow
+    Write-Host "Beta updates:              $BetaCount" -ForegroundColor Yellow
+    Write-Host "Mandatory updates:         $MandatoryCount" -ForegroundColor White
+    Write-Host "Superseded in results:     $SupersededCount" -ForegroundColor Yellow
+    Write-Host "Already downloaded:        $DownloadedCount" -ForegroundColor Green
+    Write-Host "Duplicate results removed: $Duplicates" -ForegroundColor Gray
+    Write-Host "Search failures:           $SearchFailures" -ForegroundColor Red
+    Write-Host "Search warnings:           $SearchWarnings" -ForegroundColor Yellow
+
+    if ($SearchFailures -gt 0 -or $SearchWarnings -gt 0) {
+        Write-Warning "Some update sources returned incomplete results or failed."
+    }
+
+    if ($Total -eq 0) {
+        Write-Host "`nNo updates were returned by the selected sources." -ForegroundColor Yellow
+        return
+    }
+
+    # ========================================================
+    # Display complete update inventory
+    # ========================================================
+
+    Write-Host ""
+    Write-Host "============================================================" -ForegroundColor Cyan
+    Write-Host "                  ALL DISCOVERED UPDATES" -ForegroundColor Cyan
+    Write-Host "============================================================" -ForegroundColor Cyan
+
+    $UpdateList |
+        Select-Object `
+            Number,
+            KB,
+            Title,
+            Type,
+            Revision,
+            Severity,
+            SizeMB,
+            Hidden,
+            Optional,
+            Beta,
+            Mandatory,
+            Superseded,
+            Downloaded,
+            Sources |
+        Format-List |
+        Out-Host
+
+    Write-Host ""
+    Write-Host "============================================================" -ForegroundColor Cyan
+    Write-Host "                     AVAILABLE ACTIONS" -ForegroundColor Cyan
+    Write-Host "============================================================" -ForegroundColor Cyan
+
+    Write-Host "[I] Review and install updates individually" -ForegroundColor Green
+    Write-Host "[D] Display detailed information for every update" -ForegroundColor Cyan
+    Write-Host "[R] Rescan selected servers" -ForegroundColor Yellow
+    Write-Host "[Q] Quit without installing" -ForegroundColor Red
+
+    $Mode = Read-UpdateChoice `
+        -Prompt "Select an action (Default: Q)" `
+        -Options @("I", "D", "R", "Q") `
+        -Default "Q"
+
+    if ($Mode -eq "Q") {
+        Write-Host "Exiting without installing updates." -ForegroundColor Yellow
+        return
+    }
+
+    if ($Mode -eq "R") {
+        $Rescan = "Y"
+        continue
+    }
+
+    # ========================================================
+    # Process individual updates
+    # ========================================================
+
+    foreach ($Entry in $UpdateList) {
+
+        $Update = $Entry.UpdateObject
+        $KB = $Entry.KB
+
+        Write-Host ""
+        Write-Host "============================================================" -ForegroundColor Cyan
+        Write-Host "UPDATE $($Entry.Number) OF $Total" -ForegroundColor Yellow
+        Write-Host "============================================================" -ForegroundColor Cyan
+
+        Write-Host "Discovered by: $($Entry.Sources)" -ForegroundColor Cyan
+
+        $Update | Select-Object `
+            Title,
+            Description,
+            @{Name="KB";Expression={$_.KBArticleIDs -join ", "}},
+            @{Name="UpdateID";Expression={$_.Identity.UpdateID}},
+            @{Name="Revision";Expression={$_.Identity.RevisionNumber}},
+            @{Name="Categories";Expression={($_.Categories | ForEach-Object {$_.Name}) -join ", "}},
+            @{Name="Type";Expression={if ($_.Type -eq 2) {"Driver"} else {"Software"}}},
+            @{Name="MinSizeMB";Expression={[math]::Round($_.MinDownloadSize / 1MB, 2)}},
+            @{Name="MaxSizeMB";Expression={[math]::Round($_.MaxDownloadSize / 1MB, 2)}},
+            IsInstalled,
+            IsHidden,
+            IsDownloaded,
+            IsMandatory,
+            IsUninstallable,
+            IsBeta,
+            BrowseOnly,
+            AutoSelectOnWebSites,
+            RebootRequired,
+            MsrcSeverity,
+            @{Name="SecurityBulletinIDs";Expression={$_.SecurityBulletinIDs -join ", "}},
+            LastDeploymentChangeTime,
+            EulaAccepted,
+            SupportUrl,
+            @{Name="MoreInfoUrls";Expression={$_.MoreInfoUrls -join "`n"}},
+            @{Name="SupersededUpdateIDs";Expression={$_.SupersededUpdateIDs -join "`n"}},
+            @{Name="BundledUpdateCount";Expression={$_.BundledUpdates.Count}},
+            @{Name="CanRequestUserInput";Expression={$_.InstallationBehavior.CanRequestUserInput}},
+            @{Name="RebootBehavior";Expression={
+                switch ($_.InstallationBehavior.RebootBehavior) {
+                    0 {"Never requires reboot"}
+                    1 {"Always requires reboot"}
+                    2 {"May require reboot"}
+                    default {"Unknown"}
+                }
+            }} |
+            Format-List |
+            Out-Host
+
+        # Additional driver information
+
+        if ($Update.Type -eq 2) {
+
+            Write-Host "DRIVER INFORMATION" -ForegroundColor Cyan
+
+            $Update | Select-Object `
+                DriverClass,
+                DriverHardwareID,
+                DriverManufacturer,
+                DriverModel,
+                DriverProvider,
+                DriverVerDate,
+                DeviceProblemNumber,
+                DeviceStatus |
+                Format-List |
+                Out-Host
+        }
+
+        # Display warnings for special update types
+
+        if ($Update.IsHidden) {
+            Write-Host "WARNING: This update is hidden." -ForegroundColor Yellow
+        }
+
+        if ($Update.IsBeta) {
+            Write-Host "WARNING: This is a beta update." -ForegroundColor Yellow
+        }
+
+        if ($Update.Type -eq 2) {
+            Write-Host "NOTICE: This is a driver update." -ForegroundColor Yellow
+        }
+
+        if ($Update.BrowseOnly) {
+            Write-Host "NOTICE: This is an optional update." -ForegroundColor Yellow
+        }
+
+        if ($Entry.Superseded) {
+            Write-Host "WARNING: Another discovered update supersedes this update." -ForegroundColor Red
+        }
+
+        if ($Update.IsMandatory) {
+            Write-Host "NOTICE: This update is marked mandatory." -ForegroundColor Magenta
+        }
+
+        if ($Update.IsDownloaded) {
+            Write-Host "NOTICE: This update is already downloaded." -ForegroundColor Green
+        }
+
+        # Detailed information only mode
+
+        if ($Mode -eq "D") {
+            continue
+        }
+
+        # ====================================================
+        # Ask whether to install
+        # ====================================================
+
+        Write-Host ""
+        Write-Host "[Y] Install  [N] Skip  [Q] Quit" -ForegroundColor Cyan
+
+        $Choice = Read-UpdateChoice `
+            -Prompt "Would you like to install this update? (Default: N)" `
+            -Options @("Y", "N", "Q") `
+            -Default "N"
+
+        if ($Choice -eq "Q") {
+
+            Write-Host "`nExiting update selection..." -ForegroundColor Yellow
+
+            $QuitRequested = $true
+            break
+        }
+
+        if ($Choice -eq "N") {
+
+            Write-Host "Update skipped." -ForegroundColor Yellow
+
+            $Entry.Status = "Skipped"
+            $Entry.Outcome = "Skipped"
+
+            continue
+        }
+
+        try {
+
+            # Create a collection containing only this update
+
+            $Stage = "Preparation"
+
+            $Collection = New-Object -ComObject Microsoft.Update.UpdateColl
+
+            [void]$Collection.Add($Update)
+
+            $Installer = $Session.CreateUpdateInstaller()
+
+            $Installer.Updates = $Collection
+
+            # Check for pending restarts
+
+            if ($Installer.RebootRequiredBeforeInstallation) {
+
+                $RebootNeeded = $true
+
+                $Entry.Status = "Deferred until restart"
+
+                Write-Warning "A restart is required before installing more updates."
+
+                break
+            }
+
+            if ($Installer.IsBusy) {
+                throw "Another update installation is currently in progress."
+            }
+
+            # =================================================
+            # License agreement
+            # =================================================
+
+            if (-not $Update.EulaAccepted) {
+
+                $Stage = "License agreement"
+
+                Write-Host "`nLicense agreement:" -ForegroundColor Cyan
+
+                Write-Host $Update.EulaText
+
+                $AcceptEula = Read-UpdateChoice `
+                    -Prompt "Accept the license agreement? [Y/N] (Default: N)" `
+                    -Options @("Y", "N") `
+                    -Default "N"
+
+                if ($AcceptEula -ne "Y") {
+
+                    Write-Host "License declined. Update skipped." -ForegroundColor Yellow
+
+                    $Entry.Status = "License declined"
+                    $Entry.Outcome = "Skipped"
+
+                    continue
+                }
+
+                $Update.AcceptEula()
+            }
+
+            # =================================================
+            # Download selected update
+            # =================================================
+
+            if (-not $Update.IsDownloaded) {
+
+                $Stage = "Download"
+
+                Write-Host "`nDownloading update..." -ForegroundColor Cyan
+
+                Write-Host $Update.Title -ForegroundColor White
+
+                $Downloader = $Session.CreateUpdateDownloader()
+
+                $Downloader.Updates = $Collection
+
+                $DownloadResult = $Downloader.Download()
+
+                $DownloadDetail = $DownloadResult.GetUpdateResult(0)
+
+                $DownloadCode = [int]$DownloadDetail.ResultCode
+
+                $DownloadHResult = "0x{0:X8}" -f $DownloadDetail.HResult
+
+                $DownloadStatus = Get-UpdateResultText $DownloadCode
+
+                Write-Host "Download result: $DownloadStatus" -ForegroundColor Cyan
+                Write-Host "Download HRESULT: $DownloadHResult" -ForegroundColor Cyan
+
+                if (
+                    $DownloadCode -ne 2 -or
+                    (-not $Update.IsDownloaded)
+                ) {
+                    $Entry.HResult = $DownloadHResult
+
+                    throw "Download did not complete successfully. HRESULT: $DownloadHResult"
+                }
+
+                Write-Host "Download completed." -ForegroundColor Green
+            }
+            else {
+                Write-Host "Update already downloaded." -ForegroundColor Green
+            }
+
+            # =================================================
+            # Install selected update
+            # =================================================
+
+            $Stage = "Installation"
+
+            Write-Host "`nInstalling update..." -ForegroundColor Cyan
+
+            Write-Host $Update.Title -ForegroundColor White
+
+            $InstallResult = $Installer.Install()
+
+            $RebootNeeded = [bool]$InstallResult.RebootRequired
+
+            $InstallDetail = $InstallResult.GetUpdateResult(0)
+
+            $HResult = "0x{0:X8}" -f $InstallDetail.HResult
+
+            $Entry.HResult = $HResult
+
+            $RebootNeeded = (
+                $RebootNeeded -or
+                $InstallDetail.RebootRequired
+            )
+
+            switch ([int]$InstallDetail.ResultCode) {
+
+                0 {
+                    $Entry.Status = "Not started"
+                    $Entry.Outcome = "Failed"
+
+                    Write-Host "Installation not started: $HResult" -ForegroundColor Red
+                }
+
+                1 {
+                    $Entry.Status = "In progress"
+                    $Entry.Outcome = "Partial"
+
+                    Write-Host "Installation in progress: $HResult" -ForegroundColor Yellow
+                }
+
+                2 {
+                    $Entry.Status = "Installed"
+                    $Entry.Outcome = "Installed"
+
+                    Write-Host "Installation successful!" -ForegroundColor Green
+                }
+
+                3 {
+                    $Entry.Status = "Succeeded with errors"
+                    $Entry.Outcome = "Partial"
+
+                    Write-Host "Succeeded with errors: $HResult" -ForegroundColor Yellow
+                }
+
+                4 {
+                    $Entry.Status = "Failed"
+                    $Entry.Outcome = "Failed"
+
+                    Write-Host "Installation failed: $HResult" -ForegroundColor Red
+                }
+
+                5 {
+                    $Entry.Status = "Aborted"
+                    $Entry.Outcome = "Failed"
+
+                    Write-Host "Installation aborted: $HResult" -ForegroundColor Red
+                }
+
+                default {
+                    $Entry.Status = "Unknown result"
+                    $Entry.Outcome = "Failed"
+
+                    Write-Host "Unknown result: $HResult" -ForegroundColor Red
+                }
+            }
+        }
+        catch {
+
+            $Entry.Outcome = "Failed"
+
+            $Entry.Status = "$Stage error: $($_.Exception.Message)"
+
+            if (-not $Entry.HResult) {
+                $Entry.HResult = "0x{0:X8}" -f $_.Exception.HResult
+            }
+
+            Write-Host "`nERROR: $($Entry.Status)" -ForegroundColor Red
+            Write-Host "HRESULT: $($Entry.HResult)" -ForegroundColor Red
+        }
+
+        # ====================================================
+        # Check whether a restart is required
+        # ====================================================
+
+        if ($RebootNeeded) {
+
+            Write-Host "" 
+            Write-Host "A restart is required to complete installation." -ForegroundColor Magenta
+            Write-Host "Restart manually and run this script again." -ForegroundColor Magenta
+
+            break
+        }
+    }
+
+    # ========================================================
+    # Final summary
+    # ========================================================
+
+    if ($Mode -eq "I") {
+
+        $Installed = @($UpdateList | Where-Object { $_.Outcome -eq "Installed" }).Count
+        $Skipped = @($UpdateList | Where-Object { $_.Outcome -eq "Skipped" }).Count
+        $Partial = @($UpdateList | Where-Object { $_.Outcome -eq "Partial" }).Count
+        $Failed = @($UpdateList | Where-Object { $_.Outcome -eq "Failed" }).Count
+        $Pending = @($UpdateList | Where-Object { $_.Outcome -eq "Pending" }).Count
+
+        Write-Host ""
+        Write-Host "============================================================" -ForegroundColor Cyan
+        Write-Host "                   WINDOWS UPDATE SUMMARY" -ForegroundColor Cyan
+        Write-Host "============================================================" -ForegroundColor Cyan
+
+        Write-Host "Total updates found:      $Total" -ForegroundColor White
+        Write-Host "Successfully installed:   $Installed" -ForegroundColor Green
+        Write-Host "Skipped:                  $Skipped" -ForegroundColor Yellow
+        Write-Host "Partial or incomplete:    $Partial" -ForegroundColor Yellow
+        Write-Host "Failed or aborted:        $Failed" -ForegroundColor Red
+        Write-Host "Not processed:            $Pending" -ForegroundColor Gray
+        Write-Host "Restart required:         $RebootNeeded" -ForegroundColor Magenta
+
+        Write-Host ""
+
+        $UpdateList |
+            Select-Object Number, KB, Status, HResult, Title |
+            Format-Table -AutoSize -Wrap |
+            Out-Host
+    }
+
+    if ($RebootNeeded) {
+
+        Write-Host "`nPlease restart your computer manually." -ForegroundColor Magenta
+
+        return
+    }
+
+    if ($QuitRequested) {
+        return
+    }
+
+    # ========================================================
+    # Optional rescan
+    # ========================================================
+
+    Write-Host ""
+    Write-Host "============================================================" -ForegroundColor Cyan
+    Write-Host "                       RESCAN OPTIONS" -ForegroundColor Cyan
+    Write-Host "============================================================" -ForegroundColor Cyan
+
+    Write-Host "A new scan may discover additional applicable updates." -ForegroundColor White
+    Write-Host "Previously skipped updates may appear again." -ForegroundColor Yellow
+
+    $Rescan = Read-UpdateChoice `
+        -Prompt "Search the selected servers again? [Y/N] (Default: N)" `
+        -Options @("Y", "N") `
+        -Default "N"
+
+} while ($Rescan -eq "Y")
+
+Write-Host "`nWindows Update Manager finished." -ForegroundColor Green
+
+}
