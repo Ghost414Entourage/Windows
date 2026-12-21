@@ -232,6 +232,7 @@ New-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\U
 
 Get-AppxPackage | Select-Object Name, Version, Status | Sort-Object Name
 
+Get-AppxPackage -Name Microsoft.Windows.DevHome | Remove-AppxPackage
 
 
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
