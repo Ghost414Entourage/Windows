@@ -241,25 +241,6 @@ Get-AppxPackage -AllUsers -Name Microsoft.Windows.DevHome | Remove-AppxPackage -
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 
-winget list --details
-
-DISM.exe /Online /Cleanup-Image /RestoreHealth
-sfc.exe /scannow
-
-Install-PackageProvider -Name NuGet -Force
-
-Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery
-
-Repair-WinGetPackageManager -Force -Latest
-
-winget --version
-
-winget show --id Microsoft.AppInstaller --exact --versions
-
-
--------------------------------------------------------------------------------------------------------------------------------------------------------------
-
-
 (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher().Search("IsInstalled=0").Updates | Select-Object Title, IsHidden, IsDownloaded
 
 (New-Object -ComObject Microsoft.Update.Session).CreateUpdateSearcher().Search("IsInstalled=0 and IsHidden=0").Updates | Select-Object Title
