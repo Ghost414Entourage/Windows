@@ -216,9 +216,6 @@ Get-AppxPackage *Sysinternals*
 winget show --id Microsoft.Sysinternals.Suite --exact --source winget
 
 
-
-
-
 ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 winget list | Select-String "Unknown"
