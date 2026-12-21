@@ -235,8 +235,7 @@ Get-AppxPackage | Select-Object Name, Version, Status | Sort-Object Name
 
 Get-AppxPackage -Name Microsoft.Windows.DevHome | Remove-AppxPackage
 
-Get-AppxPackage -AllUsers -Name Microsoft.Windows.DevHome |
-Remove-AppxPackage -AllUsers
+Get-AppxPackage -AllUsers -Name Microsoft.Windows.DevHome | Remove-AppxPackage -AllUsers
 
 
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
