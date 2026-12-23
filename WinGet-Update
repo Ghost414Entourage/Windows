@@ -221,13 +221,6 @@ winget list | Select-String "Unknown"
 
 sdbinst.exe -u "C:\WINDOWS\AppPatch\CustomSDB\{22221111-1111-1111-1111-111111111111}.sdb"
 
-Rename-Item -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb' -NewName 'Microsoft.Windows.ApplicationCompatibilityFixDatabase.sdb'
-
-New-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{22221111-1111-1111-1111-111111111111}.sdb' -Name 'DisplayVersion' -Value 'N/A' -PropertyType String -Force
-
-New-ItemProperty -LiteralPath 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\Microsoft.Windows.ApplicationCompatibilityFixDatabase.sdb' -Name 'DisplayVersion' -Value 'N/A' -PropertyType String -Force
-
-
 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
 Get-AppxPackage | Select-Object Name, Version, Status | Sort-Object Name
