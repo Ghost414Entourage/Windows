@@ -1,0 +1,3 @@
+Get-Clipboard
+
+Set-Clipboard -Value ""
