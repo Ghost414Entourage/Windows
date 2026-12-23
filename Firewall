@@ -4,6 +4,9 @@ https://learn.microsoft.com/en-us/powershell/module/netsecurity/?view=windowsser
 
 https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/netsh-advfirewall?tabs=consecadd%2Cfirewalladd%2Cmainmodeadd%2Cmonitordelete
 
+
+https://learn.microsoft.com/en-us/training/modules/understand-advanced-windows-firewall/?source=recommendations
+
 -----------------------------------------------------------------------------------------------------
 
 Windows Firewall uses the Base Filtering Engine (BFE) service, which interacts with the network stack. 
