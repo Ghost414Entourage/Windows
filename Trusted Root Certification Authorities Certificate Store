@@ -356,3 +356,10 @@ certutil -verifyCTL AuthRoot
 certutil -verifyCTL Disallowed
 
 ************************************************************************************************************************************
+
+reg query "HKLM\SOFTWARE\Microsoft\SystemCertificates\AuthRoot\Certificates"
+
+reg query "HKLM\SOFTWARE\Microsoft\SystemCertificates\Root\Certificates"
+
+************************************************************************************************************************************
+
