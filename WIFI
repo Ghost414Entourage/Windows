@@ -427,6 +427,35 @@ Get-NetAdapterAdvancedProperty -Name "Wi-Fi"
 "ms_msclient","ms_lldp","ms_rspndr","ms_lltdio","ms_netbt","ms_netbios","ms_pppoe" | ForEach-Object { Disable-NetAdapterBinding -Name "Wi-Fi" -ComponentID $_ -AllBindings }
 
 
+Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings" 
+
+
+inetcpl.cpl
+
+
+Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols" -Recurse | Get-ItemProperty | Select-Object PSChildName, Enabled, DisabledByDefault, PSPath
+
+
+"TLS 1.0","TLS 1.1","TLS 1.2","TLS 1.3" | ForEach-Object { $p=$_; $e=[int]($p -in ("TLS 1.2","TLS 1.3")); "Client","Server" | ForEach-Object { $k="HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols\$p\$_"; New-Item -Path $k -Force | Out-Null; New-ItemProperty -Path $k -Name Enabled -Value $e -PropertyType DWord -Force | Out-Null; New-ItemProperty -Path $k -Name DisabledByDefault -Value (1-$e) -PropertyType DWord -Force | Out-Null } }
+
+
+Get-ChildItem "HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols" -Recurse | Get-ItemProperty | Where-Object { $_.PSChildName -in ("Client","Server") } | Select-Object @{N="Protocol";E={($_.PSParentPath -split "\\")[-1]}}, @{N="Role";E={$_.PSChildName}}, Enabled, DisabledByDefault | Format-Table -AutoSize
+
+
+services.msc
+
+
+Get-Service WinHttpAutoProxySvc
+
+
+Get-CimInstance Win32_Service -Filter "Name='WinHttpAutoProxySvc'" | Select-Object Name, State, StartMode, StartName, PathName
+
+
+reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp" /v DisableWpad /t REG_DWORD /d 1 /f
+
+
+Set-Service WinHttpAutoProxySvc -StartupType Disabled; Stop-Service WinHttpAutoProxySvc
+
 
 
 
