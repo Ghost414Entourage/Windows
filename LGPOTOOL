@@ -15,6 +15,7 @@ Expand-Archive -Path ".\Windows 11 v26H2 Security Baseline v2.zip" -DestinationP
 
 Remove-Item -Path ".\*.zip" -Force
 
+Get-ChildItem *.zip | ForEach-Object { Expand-Archive -Path $_.FullName -DestinationPath $_.BaseName -Force }
 
 ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
