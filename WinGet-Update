@@ -288,4 +288,7 @@ Update-Module Microsoft.WinGet.Client
 
 Get-WinGetPackage
 
+Find-WinGetPackage -Query "Firefox"
+
+
 
