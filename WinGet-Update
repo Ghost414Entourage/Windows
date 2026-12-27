@@ -256,6 +256,8 @@ Get-PSRepository -Name PSGallery
 # Install the WinGet PowerShell module
 Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery -Verbose
 
+Install-Module Microsoft.WinGet.Client -Scope CurrentUser
+
 # Import the module
 Import-Module Microsoft.WinGet.Client
 
