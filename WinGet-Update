@@ -296,6 +296,6 @@ Install-WinGetPackage -Id Microsoft.PowerShell
 
 Install-WinGetPackage -Id Microsoft.PowerShell -Version 7
 
-Uninstall-WinGetPackage -Id Mozilla.Firefox
+Uninstall-WinGetPackage -Id Mozilla.Firefox -Verbose
 
 Uninstall-WinGetPackage -Name "Mozilla Firefox"
