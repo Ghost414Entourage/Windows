@@ -294,5 +294,5 @@ Install-WinGetPackage -Id Microsoft.PowerShell
 
 (Find-WinGetPackage -Id Microsoft.PowerShell -Source winget).AvailableVersions
 
-Install-WinGetPackage -Id Microsoft.PowerShell -Version 7.4.4.0
+Install-WinGetPackage -Id Microsoft.PowerShell -Version 7
 
