@@ -299,3 +299,9 @@ Install-WinGetPackage -Id Microsoft.PowerShell -Version 7
 Uninstall-WinGetPackage -Id Mozilla.Firefox -Verbose
 
 Uninstall-WinGetPackage -Name "Mozilla Firefox"
+
+Get-WinGetSource | % { Find-WinGetPackage -Id Microsoft.Sysinternals.Suite -Source $_.Name }
+
+Install-WinGetPackage -Id Microsoft.Sysinternals.Suite -Source winget
+
+
