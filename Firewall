@@ -379,6 +379,22 @@ Get-Content C:\Windows\System32\LogFiles\Firewall\pfirewall.log -Tail 50
 -----------------------------------------------------------------------------------------------------
 
 
+New-NetFirewallRule -DisplayName "Block Inbound IGMP" -Direction Inbound -Protocol 2 -Action Block -Profile Any
 
+Get-NetFirewallRule -DisplayName "Block Inbound IGMP"
+
+Remove-NetFirewallRule -DisplayName "Block Inbound IGMP"
+
+Set-NetFirewallProfile -Profile Domain,Private,Public -LogBlocked True
+
+auditpol /set /subcategory:"Filtering Platform Packet Drop" /failure:enable
+
+0..255 | Where-Object { $_ -notin @(6,17) } | ForEach-Object { New-NetFirewallRule -DisplayName "Block Inbound Protocol $_" -Group "TCP-UDP Only" -Direction Inbound -Protocol "$_" -Action Block -Profile Any }
+
+0..255 | Where-Object { $_ -notin @(6,17) } | ForEach-Object { New-NetFirewallRule -DisplayName "Block Outbound Protocol $_" -Group "TCP-UDP Only" -Direction Outbound -Protocol "$_" -Action Block -Profile Any }
+
+Remove-NetFirewallRule -Group "TCP-UDP Only"
+
+(Get-NetFirewallRule -Group "TCP-UDP Only" -ErrorAction SilentlyContinue).Count
 
 
