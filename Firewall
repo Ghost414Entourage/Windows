@@ -389,6 +389,8 @@ Set-NetFirewallProfile -Profile Domain,Private,Public -LogBlocked True
 
 auditpol /set /subcategory:"Filtering Platform Packet Drop" /failure:enable
 
+auditpol /set /subcategory:"Filtering Platform Packet Drop" /failure:disable
+
 0..255 | Where-Object { $_ -notin @(6,17) } | ForEach-Object { New-NetFirewallRule -DisplayName "Block Inbound Protocol $_" -Group "TCP-UDP Only" -Direction Inbound -Protocol "$_" -Action Block -Profile Any }
 
 0..255 | Where-Object { $_ -notin @(6,17) } | ForEach-Object { New-NetFirewallRule -DisplayName "Block Outbound Protocol $_" -Group "TCP-UDP Only" -Direction Outbound -Protocol "$_" -Action Block -Profile Any }
@@ -396,5 +398,31 @@ auditpol /set /subcategory:"Filtering Platform Packet Drop" /failure:enable
 Remove-NetFirewallRule -Group "TCP-UDP Only"
 
 (Get-NetFirewallRule -Group "TCP-UDP Only" -ErrorAction SilentlyContinue).Count
+
+
+
+View inbound blocked packets (last hour)
+
+Get-WinEvent -FilterHashtable @{LogName='Security';Id=5152;StartTime=(Get-Date).AddHours(-1)} -ErrorAction SilentlyContinue | ForEach-Object { $xml=[xml]$_.ToXml(); $data=@{}; $xml.Event.EventData.Data | ForEach-Object { $data[$_.Name]=$_.'#text' }; if ($data.Direction -eq '%%14592') { [PSCustomObject]@{Time=$_.TimeCreated;Protocol=$data.Protocol;SourceIP=$data.SourceAddress;Destination=$data.DestAddress;SourcePort=$data.SourcePort;DestPort=$data.DestPort;RuleID=$data.FilterOrigin} } } | Format-Table -AutoSize
+
+
+View inbound hit counts by protocol, excluding TCP and UDP (last 24 hours)
+
+Get-WinEvent -FilterHashtable @{LogName='Security';Id=5152;StartTime=(Get-Date).AddHours(-24)} -ErrorAction SilentlyContinue | ForEach-Object { $xml=[xml]$_.ToXml(); $data=@{}; $xml.Event.EventData.Data | ForEach-Object { $data[$_.Name]=$_.'#text' }; if ($data.Direction -eq '%%14592' -and $data.Protocol -notin @('6','17')) { $data.Protocol } } | Group-Object | Sort-Object Count -Descending | Select-Object @{Name='Protocol';Expression={$_.Name}},@{Name='Hits';Expression={$_.Count}}
+
+
+View both inbound and outbound blocked packets
+
+Get-WinEvent -FilterHashtable @{LogName='Security';Id=5152;StartTime=(Get-Date).AddHours(-1)} -ErrorAction SilentlyContinue | ForEach-Object { $xml=[xml]$_.ToXml(); $data=@{}; $xml.Event.EventData.Data | ForEach-Object { $data[$_.Name]=$_.'#text' }; [PSCustomObject]@{Time=$_.TimeCreated;Direction=switch($data.Direction){'%%14592'{'Inbound'} '%%14593'{'Outbound'} default{$data.Direction}};Protocol=$data.Protocol;SourceIP=$data.SourceAddress;Destination=$data.DestAddress;SourcePort=$data.SourcePort;DestPort=$data.DestPort;RuleID=$data.FilterOrigin} } | Format-Table -AutoSize
+
+
+View hit counts specifically for your TCP-UDP Only rule group
+
+$rules=@{}; Get-NetFirewallRule -Group "TCP-UDP Only" | ForEach-Object { $rules[$_.Name]=$_.DisplayName }; Get-WinEvent -FilterHashtable @{LogName='Security';Id=5152;StartTime=(Get-Date).AddHours(-24)} -ErrorAction SilentlyContinue | ForEach-Object { $xml=[xml]$_.ToXml(); $data=@{}; $xml.Event.EventData.Data | ForEach-Object { $data[$_.Name]=$_.'#text' }; if ($data.FilterOrigin -and $rules.ContainsKey($data.FilterOrigin)) { $rules[$data.FilterOrigin] } } | Group-Object | Sort-Object Count -Descending | Select-Object @{Name='Rule';Expression={$_.Name}},@{Name='Hits';Expression={$_.Count}}
+
+
+Show only outbound blocked packets
+
+Get-WinEvent -FilterHashtable @{LogName='Security';Id=5152;StartTime=(Get-Date).AddHours(-1)} -ErrorAction SilentlyContinue | ForEach-Object { $xml=[xml]$_.ToXml(); $data=@{}; $xml.Event.EventData.Data | ForEach-Object { $data[$_.Name]=$_.'#text' }; if ($data.Direction -eq '%%14593') { [PSCustomObject]@{Time=$_.TimeCreated;Protocol=$data.Protocol;SourceIP=$data.SourceAddress;Destination=$data.DestAddress;SourcePort=$data.SourcePort;DestPort=$data.DestPort;RuleID=$data.FilterOrigin} } } | Format-Table -AutoSize
 
 
