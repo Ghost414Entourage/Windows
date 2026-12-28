@@ -216,3 +216,15 @@ lusrmgr.msc
 ------------------------------------------------------------------------------------------------------------------------
 
 
+New-Item -ItemType Directory -Path C:\Tools\PsTools -Force
+
+Invoke-WebRequest -Uri "https://download.sysinternals.com/files/PSTools.zip" -OutFile "$env:TEMP\PSTools.zip"
+
+Expand-Archive -Path "$env:TEMP\PSTools.zip" -DestinationPath C:\Tools\PsTools -Force
+
+& "C:\Tools\PsTools\PsExec64.exe" -accepteula -i -s powershell.exe
+
+
+------------------------------------------------------------------------------------------------------------------------
+
+
