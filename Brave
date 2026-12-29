@@ -106,3 +106,250 @@ $ADMX.policyDefinitions.policies.policy |
     Out-GridView -Title "All Brave ADMX Policies"
 
 
+
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------
+
+
+$LGPO = "C:\Users\computer\Downloads\lgpo\lgpo_30\LGPO.exe"
+
+$PolicyFile = "$env:USERPROFILE\Downloads\BravePolicies.txt"
+
+$Policies = @'
+; Block location access
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultGeolocationSetting
+DWORD:2
+
+; Block camera access
+Computer
+Software\Policies\BraveSoftware\Brave
+VideoCaptureAllowed
+DWORD:0
+
+; Block microphone access
+Computer
+Software\Policies\BraveSoftware\Brave
+AudioCaptureAllowed
+DWORD:0
+
+; Block notifications
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultNotificationsSetting
+DWORD:2
+
+; Block motion sensors
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultSensorsSetting
+DWORD:2
+
+; Block automatic multiple downloads
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultAutomaticDownloadsSetting
+DWORD:2
+
+; Block media autoplay
+Computer
+Software\Policies\BraveSoftware\Brave
+AutoplayAllowed
+DWORD:0
+
+; Disable Brave Leo AI
+Computer
+Software\Policies\BraveSoftware\Brave
+BraveAIChatEnabled
+DWORD:0
+
+; Disable Brave Wallet
+Computer
+Software\Policies\BraveSoftware\Brave
+BraveWalletDisabled
+DWORD:1
+
+; Block USB device access
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultWebUsbGuardSetting
+DWORD:2
+
+; Block serial port access
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultSerialGuardSetting
+DWORD:2
+
+; Block file and folder editing
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultFileSystemWriteGuardSetting
+DWORD:2
+
+; Block HID device access
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultWebHidGuardSetting
+DWORD:2
+
+; Block clipboard access
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultClipboardSetting
+DWORD:2
+
+; Block window management
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultWindowManagementSetting
+DWORD:2
+
+; Block access to local fonts
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultLocalFontsSetting
+DWORD:2
+
+; Disable web app installation
+Computer
+Software\Policies\BraveSoftware\Brave
+WebAppInstallByUserEnabled
+DWORD:0
+
+; Block local network access
+Computer
+Software\Policies\BraveSoftware\Brave\LocalNetworkAccessBlockedForUrls
+1
+SZ:*
+
+; Keep cookies and site data for the session only
+Computer
+Software\Policies\BraveSoftware\Brave
+DefaultCookiesSetting
+DWORD:4
+
+'@
+
+# Verify LGPO exists
+if (-not (Test-Path $LGPO)) {
+    throw "LGPO.exe not found at $LGPO"
+}
+
+# Save LGPO policy configuration
+$Policies | Set-Content -Path $PolicyFile -Encoding Unicode
+
+# Back up existing Local Group Policy
+$Backup = "$env:USERPROFILE\Downloads\GPO-Backup-$(Get-Date -Format yyyyMMdd-HHmmss)"
+
+New-Item -Path $Backup -ItemType Directory -Force | Out-Null
+
+& $LGPO /b $Backup
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Group Policy backup failed."
+}
+
+# Apply Brave policies with verbose output
+& $LGPO /t $PolicyFile /v
+
+if ($LASTEXITCODE -ne 0) {
+    throw "Group Policy import failed."
+}
+
+# Refresh computer policies
+gpupdate /target:computer /force
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------
+
+
+$Path = "HKLM:\SOFTWARE\Policies\BraveSoftware\Brave"
+
+New-Item -Path $Path -Force | Out-Null
+
+$Policies = @{
+
+    # Block location access
+    DefaultGeolocationSetting = 2
+
+    # Block camera access
+    VideoCaptureAllowed = 0
+
+    # Block microphone access
+    AudioCaptureAllowed = 0
+
+    # Block notifications
+    DefaultNotificationsSetting = 2
+
+    # Block motion sensors
+    DefaultSensorsSetting = 2
+
+    # Block automatic multiple downloads
+    DefaultAutomaticDownloadsSetting = 2
+
+    # Block media autoplay
+    AutoplayAllowed = 0
+
+    # Disable Brave Leo AI
+    BraveAIChatEnabled = 0
+
+    # Disable Brave Wallet
+    BraveWalletDisabled = 1
+
+    # Block USB device access
+    DefaultWebUsbGuardSetting = 2
+
+    # Block serial port access
+    DefaultSerialGuardSetting = 2
+
+    # Block file and folder editing
+    DefaultFileSystemWriteGuardSetting = 2
+
+    # Block HID device access
+    DefaultWebHidGuardSetting = 2
+
+    # Block clipboard access
+    DefaultClipboardSetting = 2
+
+    # Block window management
+    DefaultWindowManagementSetting = 2
+
+    # Block access to local fonts
+    DefaultLocalFontsSetting = 2
+
+    # Disable web app installation
+    WebAppInstallByUserEnabled = 0
+
+    # Keep cookies and site data for the session only
+    DefaultCookiesSetting = 4
+}
+
+foreach ($Policy in $Policies.GetEnumerator()) {
+    New-ItemProperty -Path $Path `
+        -Name $Policy.Key `
+        -Value $Policy.Value `
+        -PropertyType DWord `
+        -Force | Out-Null
+}
+
+# Block local network access
+$NetworkPath = "$Path\LocalNetworkAccessBlockedForUrls"
+
+New-Item -Path $NetworkPath -Force | Out-Null
+
+New-ItemProperty -Path $NetworkPath `
+    -Name "1" `
+    -Value "*" `
+    -PropertyType String `
+    -Force | Out-Null
+
+Write-Host "Brave privacy policies applied." -ForegroundColor Green
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
