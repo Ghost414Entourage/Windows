@@ -95,4 +95,14 @@ if ((Test-Path "$env:windir\PolicyDefinitions\brave.admx") -or (Test-Path "$env:
 
 
 
+----------------------------------------------------------------------------------------------------------------------------------------------
+
+
+[xml]$ADMX = Get-Content "$env:windir\PolicyDefinitions\brave.admx"
+
+$ADMX.policyDefinitions.policies.policy |
+    Select-Object name, class |
+    Sort-Object name |
+    Out-GridView -Title "All Brave ADMX Policies"
+
 
