@@ -240,6 +240,13 @@ Get-LocalGroupMember -Group "Administrators"
 ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 
 
+Get-LocalGroup
+
+net localgroup
+
+whoami /groups
+
+
 
 
 
