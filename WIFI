@@ -457,6 +457,23 @@ reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings\WinHtt
 Set-Service WinHttpAutoProxySvc -StartupType Disabled; Stop-Service WinHttpAutoProxySvc
 
 
+-----------------------------------------------------------------------------------------------------------------------------------------
+
+
+Set-NetAdapter -Name "Wi-Fi" -MacAddress "02-A4-B7-C8-D9-E1"
+
+
+Set-NetAdapter -Name "Ethernet" -MacAddress "02-A4-B7-C8-D9-E1"
+
+
+Get-NetAdapter | Select-Object Name, MacAddress, Status
+
+
+netsh wlan set randomization enabled=yes interface="Wi-Fi"
+
+
+-----------------------------------------------------------------------------------------------------------------------------------------
+
 
 
 
