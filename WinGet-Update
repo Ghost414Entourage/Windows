@@ -278,6 +278,12 @@ Test-Path "$env:LOCALAPPDATA\Microsoft\WindowsApps\winget.exe"
 
 ==========================================================================================================================================================================================================
 
+Install-Module -Name Microsoft.WinGet.Client -Scope AllUsers
+
+Import-Module Microsoft.WinGet.Client
+
+Install-Module -Name Microsoft.WinGet.Client -Scope CurrentUser
+
 Get-WinGetPackage | Where-Object IsUpdateAvailable
 
 Get-WinGetPackage | Where-Object IsUpdateAvailable | Update-WinGetPackage
