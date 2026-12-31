@@ -1,0 +1,18 @@
+route /?
+
+help route
+
+--------------------------------------------------
+
+
+route print
+
+
+Get-NetRoute
+
+
+Get-NetRoute -DestinationPrefix "0.0.0.0/0"
+
+
+
+
