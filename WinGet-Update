@@ -284,6 +284,14 @@ Import-Module Microsoft.WinGet.Client
 
 Install-Module -Name Microsoft.WinGet.Client -Scope CurrentUser
 
+Get-Module
+
+Get-Module -ListAvailable
+
+Get-Command -Module Microsoft.WinGet.Client
+
+Get-Module -ListAvailable | Select-Object Name, Version, Path
+
 Get-WinGetPackage | Where-Object IsUpdateAvailable
 
 Get-WinGetPackage | Where-Object IsUpdateAvailable | Update-WinGetPackage
