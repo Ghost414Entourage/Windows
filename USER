@@ -247,7 +247,7 @@ net localgroup
 whoami /groups
 
 
-
+secpol.msc
 
 
 
