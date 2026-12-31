@@ -22,6 +22,9 @@ Remove-NetRoute -DestinationPrefix "0.0.0.0/0" -Confirm:$false
 route add 0.0.0.0 mask 0.0.0.0 192.168.20.1
 
 
+Get-NetIPAddress -AddressFamily IPv4
+
+
 New-NetRoute -DestinationPrefix "0.0.0.0/0" -InterfaceIndex 10 -NextHop 192.168.20.1
 
 
