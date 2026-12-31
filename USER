@@ -227,4 +227,21 @@ Expand-Archive -Path "$env:TEMP\PSTools.zip" -DestinationPath C:\Tools\PsTools -
 
 ------------------------------------------------------------------------------------------------------------------------
 
+net user Administrator *
+
+net user Administrator /active:yes
+
+Get-LocalUser
+
+runas /user:COMPUTER\Administrator powershell.exe
+
+Get-LocalGroupMember -Group "Administrators"
+
+([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+
+
+
+
+
+
 
