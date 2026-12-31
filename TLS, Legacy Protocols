@@ -38,6 +38,7 @@ TLS 1.3 Enable where supported Depends on Windows/app supported
 
 Get-ItemProperty "$BasePath\TLS 1.2\*","$BasePath\TLS 1.3\*" | Select-Object PSPath, Enabled, DisabledByDefault
 
+Get-ChildItem 'HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols' -Recurse | Get-ItemProperty
 
 =================================================================================================================================
 
@@ -56,3 +57,14 @@ foreach ($Protocol in @("TLS 1.2", "TLS 1.3")) {
 
 
 ===================================================================================================================================
+
+
+[Net.ServicePointManager]::SecurityProtocol
+
+[Enum]::GetNames([Net.SecurityProtocolType])
+
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls13
+
+
+$BasePath = "HKLM:\SYSTEM\CurrentControlSet\Control\SecurityProviders\SCHANNEL\Protocols"
+
