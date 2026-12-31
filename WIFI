@@ -427,6 +427,8 @@ Get-NetAdapterAdvancedProperty -Name "Wi-Fi"
 "ms_msclient","ms_lldp","ms_rspndr","ms_lltdio","ms_netbt","ms_netbios","ms_pppoe","ms_implat","ms_server" | ForEach-Object { Disable-NetAdapterBinding -Name "Wi-Fi" -ComponentID $_ -AllBindings }
 
 
+"ms_rdma_ndk","ms_pacer","ms_ndiscap","ms_vwifi" | ForEach-Object { Disable-NetAdapterBinding -Name "Wi-Fi" -ComponentID $_ -AllBindings }
+
 Get-ItemProperty "HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings" 
 
 
