@@ -50,4 +50,5 @@ Get-ChildItem "$env:LOCALAPPDATA\Packages\Mozilla.Firefox*\LocalCache\Roaming\Mo
 Get-AppxPackage *Firefox* | Select-Object Name, PackageFamilyName, InstallLocation
 
 
+explorer "$env:LOCALAPPDATA\Packages\Mozilla.Firefox_n80bbvh6b1yt2\LocalCache\Roaming\Mozilla\Firefox\Profiles"
 
