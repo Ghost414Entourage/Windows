@@ -352,4 +352,166 @@ Write-Host "Brave privacy policies applied." -ForegroundColor Green
 ----------------------------------------------------------------------------------------------------------------------------------------------
 
 
+Select-String -Path "$env:windir\PolicyDefinitions\*.admx" -Pattern 'WebRTC|<policy\b|</policy>' | ForEach-Object { if ($_.Line -match '<policy\b.*?class="(Machine|User|Both)"') { $Scope = switch ($Matches[1]) { 'Machine' {'Computer'} 'User' {'User'} 'Both' {'Both'} } }; if ($_.Line -match 'WebRTC') { [PSCustomObject]@{ File = $_.Filename; Line = $_.LineNumber; Scope = $Scope; Content = $_.Line.Trim() } }; if ($_.Line -match '</policy>') { $Scope = $null } } | Format-Table -AutoSize -Wrap
 
+
+----------------------------------------------------------------------------------------------------------------------------------------------
+
+
+& {
+    $Path = 'SOFTWARE\Policies\BraveSoftware\Brave'
+
+    $Policies = [ordered]@{
+        # Block location access
+        DefaultGeolocationSetting = 2
+
+        # Block camera access
+        VideoCaptureAllowed = 0
+
+        # Block microphone access
+        AudioCaptureAllowed = 0
+
+        # Block notifications
+        DefaultNotificationsSetting = 2
+
+        # Block motion sensors
+        DefaultSensorsSetting = 2
+
+        # Block automatic multiple downloads
+        DefaultAutomaticDownloadsSetting = 2
+
+        # Block media autoplay
+        AutoplayAllowed = 0
+
+        # Disable Brave Leo AI
+        BraveAIChatEnabled = 0
+
+        # Disable Brave Wallet
+        BraveWalletDisabled = 1
+
+        # Block USB device access
+        DefaultWebUsbGuardSetting = 2
+
+        # Block serial port access
+        DefaultSerialGuardSetting = 2
+
+        # Block file and folder editing
+        DefaultFileSystemWriteGuardSetting = 2
+
+        # Block HID device access
+        DefaultWebHidGuardSetting = 2
+
+        # Block clipboard access
+        DefaultClipboardSetting = 2
+
+        # Block window management
+        DefaultWindowManagementSetting = 2
+
+        # Block access to local fonts
+        DefaultLocalFontsSetting = 2
+
+        # Disable web app installation
+        WebAppInstallByUserEnabled = 0
+
+        # Keep cookies and site data for the session only
+        DefaultCookiesSetting = 4
+    }
+
+    $Entries = @(
+        foreach ($Policy in $Policies.GetEnumerator()) {
+            @{
+                Key       = $Path
+                ValueName = $Policy.Key
+                ValueType = 'Dword'
+                Data      = [string]$Policy.Value
+            }
+        }
+
+        # Block local network access
+        @{
+            Key       = "$Path\LocalNetworkAccessBlockedForUrls"
+            ValueName = '1'
+            ValueType = 'String'
+            Data      = '*'
+        }
+
+        # WebRTC IP handling policy: Disable non-proxied UDP
+        @{
+            Key       = $Path
+            ValueName = 'WebRtcIPHandling'
+            ValueType = 'String'
+            Data      = 'disable_non_proxied_udp'
+        }
+    )
+
+    # Locate GPRegistryPolicyDsc
+    $Module = Get-Module -ListAvailable GPRegistryPolicyDsc |
+        Sort-Object Version -Descending |
+        Select-Object -First 1
+
+    if (-not $Module) {
+        throw 'GPRegistryPolicyDsc is not installed.'
+    }
+
+    $Old = Get-ExecutionPolicy -Scope Process
+
+    try {
+        Set-ExecutionPolicy -Scope Process `
+            -ExecutionPolicy RemoteSigned `
+            -Force -ErrorAction Stop
+
+        Import-Module (
+            Join-Path $Module.ModuleBase `
+                'DSCResources\MSFT_RegistryPolicyFile\MSFT_RegistryPolicyFile.psm1'
+        ) -Force -ErrorAction Stop
+
+        # Apply Computer Configuration policies
+        foreach ($Entry in $Entries) {
+            Set-TargetResource `
+                -Key $Entry.Key `
+                -ValueName $Entry.ValueName `
+                -ValueType $Entry.ValueType `
+                -ValueData @($Entry.Data) `
+                -TargetType ComputerConfiguration `
+                -Ensure Present `
+                -ErrorAction Stop
+        }
+
+        # Refresh computer policies
+        gpupdate.exe /target:computer /force
+
+        if ($LASTEXITCODE -ne 0) {
+            throw "Group Policy refresh failed with exit code $LASTEXITCODE."
+        }
+    }
+    finally {
+        Set-ExecutionPolicy -Scope Process `
+            -ExecutionPolicy $Old -Force
+    }
+
+    # Verify registry values and types
+    $Mismatches = foreach ($Entry in $Entries) {
+        $RegistryPath = "HKLM:\$($Entry.Key)"
+        $Key = Get-Item -LiteralPath $RegistryPath `
+            -ErrorAction SilentlyContinue
+
+        if (
+            $null -eq $Key -or
+            $Key.GetValueNames() -notcontains $Entry.ValueName -or
+            $Key.GetValueKind($Entry.ValueName) -ne $Entry.ValueType -or
+            ([string]$Key.GetValue($Entry.ValueName)) -cne $Entry.Data
+        ) {
+            "$RegistryPath\$($Entry.ValueName) should be $($Entry.ValueType) $($Entry.Data)"
+        }
+    }
+
+    if ($Mismatches) {
+        $Mismatches | ForEach-Object { Write-Warning $_ }
+        throw 'One or more Brave policy values did not verify.'
+    }
+
+    Write-Host "Verified all $($Entries.Count) Brave policy registry values." -ForegroundColor Green
+}
+
+
+----------------------------------------------------------------------------------------------------------------------------------------------
