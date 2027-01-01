@@ -19,3 +19,8 @@ dsc resource list
 
 ---------------------------------------------------------------------------------------------------------------------
 
+
+Find-Module -Tag DSCResource
+
+
+Get-DscResource | Format-Table Name, ModuleName, Version -AutoSize
