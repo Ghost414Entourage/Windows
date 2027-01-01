@@ -36,5 +36,10 @@ Get-ChildItem C:\Windows\PolicyDefinitions\en-US\*firefox*
 Get-ChildItem C:\Windows\PolicyDefinitions\en-US\*mozilla*
 
 
+gpedit.msc
+
+regedit
+
+
 
 
