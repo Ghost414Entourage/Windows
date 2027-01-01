@@ -52,3 +52,5 @@ Get-AppxPackage *Firefox* | Select-Object Name, PackageFamilyName, InstallLocati
 
 explorer "$env:LOCALAPPDATA\Packages\Mozilla.Firefox_n80bbvh6b1yt2\LocalCache\Roaming\Mozilla\Firefox\Profiles"
 
+
+explorer "$env:LOCALAPPDATA\Packages\$((Get-AppxPackage Mozilla.Firefox).PackageFamilyName)\LocalCache\Roaming\Mozilla\Firefox\Profiles"
