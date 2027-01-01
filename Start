@@ -16,3 +16,37 @@ Set-NetIPv6Protocol -IcmpRedirects Disabled
 --------------------------------------------------------------------------------------------------
 
 
+$Path = "HKLM:\SOFTWARE\Policies\Microsoft\Windows NT\DNSClient"
+
+New-Item -Path $Path -Force | Out-Null
+
+New-ItemProperty -Path $Path -Name "EnableMulticast" -PropertyType DWord -Value 0 -Force
+
+
+===================================================
+
+
+Get-ItemProperty -Path $Path -Name "EnableMulticast"
+
+
+--------------------------------------------------------------------------------------------------
+
+
+$NBTNS = Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\tcpip*" -Name NetbiosOptions
+
+$NBTNS | Select-Object PSChildName, NetbiosOptions
+
+
+===================================================
+
+
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\tcpip*" -Name NetbiosOptions -Value 2 -Type DWord
+
+
+===================================================
+
+
+Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters\Interfaces\tcpip*" -Name NetbiosOptions | Select-Object PSChildName, NetbiosOptions
+
+
+--------------------------------------------------------------------------------------------------
