@@ -50,3 +50,47 @@ Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\NetBT\Parameters
 
 
 --------------------------------------------------------------------------------------------------
+
+
+$MDNS = "HKLM:\SYSTEM\CurrentControlSet\Services\Dnscache\Parameters"
+
+New-ItemProperty -Path $MDNS -Name EnableMDNS -PropertyType DWord -Value 0 -Force
+
+
+===================================================
+
+
+Get-ItemProperty -Path $MDNS -Name EnableMDNS
+
+
+--------------------------------------------------------------------------------------------------
+
+
+$WPAD = "HKLM:\SYSTEM\CurrentControlSet\Services\WinHttpAutoProxySvc"
+
+Set-ItemProperty -Path $WPAD -Name Start -Value 4 -Type DWord
+
+
+===================================================
+
+
+Get-ItemProperty -Path $WPAD -Name Start
+
+
+===================================================
+
+
+Get-Service -Name WinHttpAutoProxySvc | Select-Object Name, Status, StartType
+
+
+===================================================
+
+
+reg add "HKLM\SYSTEM\CurrentControlSet\Services\WinHttpAutoProxySvc" /v Start /t REG_DWORD /d 4 /f
+
+
+--------------------------------------------------------------------------------------------------
+
+
+
+
