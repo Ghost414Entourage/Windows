@@ -21,3 +21,20 @@ cd $env:USERPROFILE\Downloads
 Get-ChildItem *.zip | ForEach-Object { Expand-Archive -Path $_.FullName -DestinationPath $_.BaseName -Force }
 
 
+cd "$env:USERPROFILE\Downloads\policy_templates_v*\windows"
+
+
+Copy-Item *.admx -Destination "C:\Windows\PolicyDefinitions" -Force
+
+
+Copy-Item .\en-US\*.adml -Destination "C:\Windows\PolicyDefinitions\en-US" -Force
+
+
+Get-ChildItem C:\Windows\PolicyDefinitions\*firefox*
+Get-ChildItem C:\Windows\PolicyDefinitions\*mozilla*
+Get-ChildItem C:\Windows\PolicyDefinitions\en-US\*firefox*
+Get-ChildItem C:\Windows\PolicyDefinitions\en-US\*mozilla*
+
+
+
+
