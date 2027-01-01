@@ -89,6 +89,27 @@ Get-Service -Name WinHttpAutoProxySvc | Select-Object Name, Status, StartType
 reg add "HKLM\SYSTEM\CurrentControlSet\Services\WinHttpAutoProxySvc" /v Start /t REG_DWORD /d 4 /f
 
 
+===================================================
+
+
+$WPAD = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Internet Settings\WinHttp"
+
+New-Item -Path $WPAD -Force | Out-Null
+
+New-ItemProperty -Path $WPAD -Name DisableWpad -PropertyType DWord -Value 1 -Force
+
+
+===================================================
+
+
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinHttpAutoProxySvc" -Name Start -Value 4 -Type DWord
+
+
+===================================================
+
+
+
+
 --------------------------------------------------------------------------------------------------
 
 
