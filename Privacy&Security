@@ -28,11 +28,8 @@ Get-DscResource -Module GPRegistryPolicyDsc
 reg.exe query 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy'; reg.exe query 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CapabilityAccessManager\ConsentStore' /s /v Value
 
 
-
-
-
-
 ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
 
 $previous = Get-ExecutionPolicy -Scope Process
 
