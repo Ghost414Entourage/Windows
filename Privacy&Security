@@ -26,3 +26,55 @@ Get-DscResource -Module GPRegistryPolicyDsc
 
 
 reg.exe query 'HKLM\SOFTWARE\Policies\Microsoft\Windows\AppPrivacy'; reg.exe query 'HKLM\SOFTWARE\Policies\Microsoft\Windows\CapabilityAccessManager\ConsentStore' /s /v Value
+
+
+
+
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+$previous = Get-ExecutionPolicy -Scope Process
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned -Force
+
+Get-Service WinRM | Select-Object Name, Status, StartType
+
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy $previous -Force
+
+
+*******************************************************************
+
+Import-Module (
+    Join-Path $module.ModuleBase `
+        'DSCResources\MSFT_RegistryPolicyFile\MSFT_RegistryPolicyFile.psm1'
+) -Force -ErrorAction Stop
+
+$policy = @{
+    Key        = 'Software\Policies\Microsoft\Windows\CloudContent'
+    ValueName  = 'DisableTailoredExperiencesWithDiagnosticData'
+    ValueType  = 'Dword'
+    ValueData  = @('1')
+    TargetType = 'UserConfiguration'
+    Ensure     = 'Present'
+}
+
+MSFT_RegistryPolicyFile\Set-TargetResource @policy -Verbose
+
+MSFT_RegistryPolicyFile\Test-TargetResource @policy
+
+gpupdate /target:user /force
+
+
+*******************************************************************
+
+
+Get-ItemPropertyValue `
+    -Path 'HKCU:\Software\Policies\Microsoft\Windows\CloudContent' `
+    -Name 'DisableTailoredExperiencesWithDiagnosticData'
+
+
+---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+
+
+
