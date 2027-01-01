@@ -3,3 +3,16 @@ hostname
 Rename-Computer -NewName "Computer"
 
 --------------------------------------------------------------------------------------------------
+
+
+Get-NetIPv4Protocol | Format-List IcmpRedirects
+Get-NetIPv6Protocol | Format-List IcmpRedirects
+
+
+Set-NetIPv4Protocol -IcmpRedirects Disabled
+Set-NetIPv6Protocol -IcmpRedirects Disabled
+
+
+--------------------------------------------------------------------------------------------------
+
+
