@@ -105,11 +105,6 @@ New-ItemProperty -Path $WPAD -Name DisableWpad -PropertyType DWord -Value 1 -For
 Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinHttpAutoProxySvc" -Name Start -Value 4 -Type DWord
 
 
-===================================================
-
-
-
-
 --------------------------------------------------------------------------------------------------
 
 
