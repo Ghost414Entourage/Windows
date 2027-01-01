@@ -108,5 +108,223 @@ Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\WinHttpAutoProxy
 --------------------------------------------------------------------------------------------------
 
 
+$Kerberos = "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Kerberos\Parameters"
+
+New-Item -Path $Kerberos -Force | Out-Null
+
+New-ItemProperty -Path $Kerberos -Name SupportedEncryptionTypes -PropertyType DWord -Value 24 -Force
+
+
+===================================================
+
+
+Get-ItemProperty -Path $Kerberos -Name SupportedEncryptionTypes
+
+
+===================================================
+
+
+reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System\Kerberos\Parameters" /v SupportedEncryptionTypes /t REG_DWORD /d 24 /f
+
+
+===================================================
+
+
+$NTLMDomain = "HKLM:\SYSTEM\CurrentControlSet\Services\Netlogon\Parameters"
+
+New-ItemProperty -Path $NTLMDomain -Name AuditNTLMInDomain -PropertyType DWord -Value 7 -Force
+
+
+
+New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\Netlogon\Parameters" -Name AuditNTLMInDomain -PropertyType DWord -Value 7 -Force
+
+
+===================================================
+
+
+$NTLMIncoming = "HKLM:\SYSTEM\CurrentControlSet\Control\Lsa\MSV1_0"
+
+New-ItemProperty -Path $NTLMIncoming -Name AuditReceivingNTLMTraffic -PropertyType DWord -Value 1 -Force
+
+
+===================================================
+
+
+Get-ItemProperty -Path $NTLMDomain -Name AuditNTLMInDomain
+
+
+Get-ItemProperty -Path $NTLMIncoming -Name AuditReceivingNTLMTraffic
+
+
+Get-WinEvent -LogName "Microsoft-Windows-NTLM/Operational" -MaxEvents 50
+
+
+--------------------------------------------------------------------------------------------------
+
+
+$SMBClient = "HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters"
+$SMBServer = "HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer\Parameters"
+
+New-ItemProperty -Path $SMBClient -Name RequireSecuritySignature -PropertyType DWord -Value 1 -Force
+
+New-ItemProperty -Path $SMBServer -Name RequireSecuritySignature -PropertyType DWord -Value 1 -Force
+
+
+===================================================
+
+
+Set-SmbClientConfiguration -RequireSecuritySignature $true -Force
+Set-SmbServerConfiguration -RequireSecuritySignature $true -Force
+
+
+===================================================
+
+
+Set-SmbServerConfiguration -EnableSMB1Protocol $false -Force
+
+Disable-WindowsOptionalFeature -Online -FeatureName SMB1Protocol -NoRestart
+
+
+===================================================
+
+
+New-ItemProperty -Path $SMBServer -Name SMB1 -PropertyType DWord -Value 0 -Force
+
+
+===================================================
+
+
+Set-SmbServerConfiguration -EnableSMB2Protocol $false -Force
+
+
+Set-SmbServerConfiguration -EnableSMB2Protocol $false -Force
+
+
+New-ItemProperty -Path $SMBServer -Name SMB2 -PropertyType DWord -Value 0 -Force
+
+
+===================================================
+
+
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\LanmanServer" -Name Start -Value 4 -Type DWord
+
+Set-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\LanmanWorkstation" -Name Start -Value 4 -Type DWord
+
+
+Set-Service -Name LanmanServer -StartupType Disabled
+Set-Service -Name LanmanWorkstation -StartupType Disabled
+
+
+===================================================
+
+
+# Block inbound SMB
+New-NetFirewallRule -DisplayName "Block Inbound SMB" -Direction Inbound -Protocol TCP -LocalPort 139,445 -Action Block -Profile Any
+
+# Block outbound SMB
+New-NetFirewallRule -DisplayName "Block Outbound SMB" -Direction Outbound -Protocol TCP -RemotePort 139,445 -Action Block -Profile Any
+
+
+===================================================
+
+
+# Verify SMB server protocols and signing
+Get-SmbServerConfiguration | Select-Object EnableSMB1Protocol, EnableSMB2Protocol, RequireSecuritySignature
+
+# Verify SMB client signing
+Get-SmbClientConfiguration | Select-Object RequireSecuritySignature
+
+# Verify SMB services
+Get-Service -Name LanmanServer,LanmanWorkstation | Select-Object Name,Status,StartType
+
+# Verify SMBv1 Windows feature
+Get-WindowsOptionalFeature -Online -FeatureName SMB1Protocol
+
+
+--------------------------------------------------------------------------------------------------
+
+
+$LDAPClient = "HKLM:\SYSTEM\CurrentControlSet\Services\LDAP"
+
+New-Item -Path $LDAPClient -Force | Out-Null
+
+New-ItemProperty -Path $LDAPClient -Name LDAPClientIntegrity -PropertyType DWord -Value 2 -Force
+
+
+===================================================
+
+
+$LDAPServer = "HKLM:\SYSTEM\CurrentControlSet\Services\NTDS\Parameters"
+
+New-ItemProperty -Path $LDAPServer -Name LDAPServerIntegrity -PropertyType DWord -Value 2 -Force
+
+
+===================================================
+
+
+New-ItemProperty -Path $LDAPServer -Name LdapEnforceChannelBinding -PropertyType DWord -Value 2 -Force
+
+
+===================================================
+
+
+New-NetFirewallRule -DisplayName "Block Inbound LDAP and LDAPS TCP" -Direction Inbound -Protocol TCP -LocalPort 389,636,3268,3269 -Action Block -Profile Any
+
+New-NetFirewallRule -DisplayName "Block Inbound LDAP UDP" -Direction Inbound -Protocol UDP -LocalPort 389 -Action Block -Profile Any
+
+
+===================================================
+
+
+New-NetFirewallRule -DisplayName "Block Outbound LDAP and LDAPS TCP" -Direction Outbound -Protocol TCP -RemotePort 389,636,3268,3269 -Action Block -Profile Any
+
+New-NetFirewallRule -DisplayName "Block Outbound LDAP UDP" -Direction Outbound -Protocol UDP -RemotePort 389 -Action Block -Profile Any
+
+
+===================================================
+
+
+# Verify LDAP client signing
+Get-ItemProperty -Path $LDAPClient -Name LDAPClientIntegrity
+
+# Verify LDAP server signing
+Get-ItemProperty -Path $LDAPServer -Name LDAPServerIntegrity
+
+# Verify LDAP channel binding
+Get-ItemProperty -Path $LDAPServer -Name LdapEnforceChannelBinding
+
+
+===================================================
+
+$LDAPFirewall = "HKLM:\SOFTWARE\Policies\Microsoft\WindowsFirewall\FirewallRules"
+
+New-Item -Path $LDAPFirewall -Force | Out-Null
+
+# Block inbound LDAP and LDAPS TCP
+New-ItemProperty -Path $LDAPFirewall -Name "BlockLDAPInboundTCP" -PropertyType String -Value "v2.10|Action=Block|Active=TRUE|Dir=In|Protocol=6|LPort=389|LPort=636|LPort=3268|LPort=3269|Name=Block LDAP Inbound TCP|" -Force
+
+# Block outbound LDAP and LDAPS TCP
+New-ItemProperty -Path $LDAPFirewall -Name "BlockLDAPOutboundTCP" -PropertyType String -Value "v2.10|Action=Block|Active=TRUE|Dir=Out|Protocol=6|RPort=389|RPort=636|RPort=3268|RPort=3269|Name=Block LDAP Outbound TCP|" -Force
+
+# Block inbound LDAP UDP
+New-ItemProperty -Path $LDAPFirewall -Name "BlockLDAPInboundUDP" -PropertyType String -Value "v2.10|Action=Block|Active=TRUE|Dir=In|Protocol=17|LPort=389|Name=Block LDAP Inbound UDP|" -Force
+
+# Block outbound LDAP UDP
+New-ItemProperty -Path $LDAPFirewall -Name "BlockLDAPOutboundUDP" -PropertyType String -Value "v2.10|Action=Block|Active=TRUE|Dir=Out|Protocol=17|RPort=389|Name=Block LDAP Outbound UDP|" -Force
+
+
+===================================================
+
+
+Get-ItemProperty -Path $LDAPFirewall |
+    Select-Object BlockLDAPInboundTCP,BlockLDAPOutboundTCP,BlockLDAPInboundUDP,BlockLDAPOutboundUDP
+
+
+--------------------------------------------------------------------------------------------------
+
+
+
+
+
 
 
